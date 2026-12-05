@@ -1,0 +1,669 @@
+/* Same value as C.AUTO in rbhcode/palette.py */
+$mode-auto: #F59BC4;
+
+Screen {
+    background: $background;
+}
+
+#body { height: 1fr; }
+#main { width: 1fr; height: 1fr; }
+
+#chat {
+    height: 1fr;
+    padding: 1 3 0 3;
+    scrollbar-size-vertical: 1;
+    scrollbar-gutter: stable;
+}
+
+Mascot { height: auto; }
+Mascot .mascot-art { width: 24; height: 11; }
+Mascot .mascot-caption { width: 24; height: 1; content-align: center middle; }
+
+Welcome {
+    height: 1fr;
+    align: center middle;
+    padding: 0 2 3 2;
+}
+Welcome .hero-logo { width: 100%; height: auto; margin: 0 0 1 0; text-align: center; }
+Welcome.compact .hero-logo { display: none; }
+Welcome .hero-credit { width: 100%; height: auto; margin: 1 0 0 0; text-align: center; }
+Welcome .hero-banner { width: 100%; height: auto; text-align: center; }
+
+UserMessage {
+    height: auto;
+    margin: 1 0 0 0;
+    padding: 0 2;
+    color: $foreground;
+}
+UserMessage.command { color: $secondary; }
+UserMessage.queued { color: $text-muted; }
+
+AssistantMessage {
+    height: auto;
+    margin: 1 0 0 0;
+}
+AssistantMessage Markdown {
+    margin: 0;
+    padding: 0 0 0 2;
+    background: transparent;
+}
+AssistantMessage MarkdownBlock:dark > .code_inline {
+    color: $accent;
+    background: $panel;
+}
+AssistantMessage MarkdownH1,
+AssistantMessage MarkdownH2,
+AssistantMessage MarkdownH3 {
+    content-align: left middle;
+    width: 1fr;
+    margin: 1 0 0 0;
+}
+AssistantMessage MarkdownFence {
+    margin: 1 0;
+    max-height: 40;
+    border-left: outer $border;
+    background: $surface;
+}
+AssistantMessage MarkdownFence > Label { padding: 0 2; }
+AssistantMessage MarkdownBlockQuote {
+    background: transparent;
+    border-left: outer $border;
+    margin: 0 0 1 0;
+    color: $text-muted;
+}
+AssistantMessage MarkdownTable { margin: 0 0 1 0; }
+AssistantMessage MarkdownHorizontalRule {
+    border-bottom: solid $border-blurred;
+    padding-top: 0;
+}
+
+PendingLine {
+    height: 1;
+    margin: 1 0 0 2;
+    padding: 0 1;
+}
+ThinkingBlock {
+    height: auto;
+    margin: 1 0 0 2;
+    padding: 0 1;
+}
+ThinkingBlock:hover .think-header,
+ThinkingBlock:focus .think-header { background: $primary 14%; }
+ThinkingBlock .think-header { height: 1; }
+ThinkingBlock .think-body {
+    height: auto;
+    margin: 0 0 0 2;
+    color: $text-muted;
+}
+ThinkingBlock .think-body.hidden { display: none; }
+
+ToolCard {
+    height: auto;
+    margin: 1 0 0 2;
+    padding: 0 1;
+}
+ToolCard.chained { margin-top: 0; }
+ToolCard:hover .tool-header,
+ToolCard:focus .tool-header { background: $primary 14%; }
+
+ToolCard .tool-header { height: 1; }
+ToolCard .tool-body {
+    height: auto;
+    margin: 0 0 1 2;
+    padding: 0 1;
+    border-left: outer $border-blurred;
+}
+ToolCard .tool-body.hidden { display: none; }
+
+Notice {
+    height: auto;
+    margin: 1 0 0 2;
+    color: $text-muted;
+}
+Notice.warn { color: $warning; }
+Notice.error { color: $error; }
+
+TaskTime {
+    height: 1;
+    margin: 1 2 0 2;
+}
+TaskTime .tt-label { width: auto; height: 1; padding: 0 1 0 0; }
+TaskTime .tt-rule { width: 1fr; height: 1; }
+
+CommandOutput {
+    height: auto;
+    margin: 1 0 0 2;
+}
+
+#composer {
+    height: auto;
+    margin: 1 2 0 2;
+    padding: 0 1;
+    border: round $border;
+    border-title-color: $text-muted;
+    border-title-style: none;
+    border-subtitle-color: $text-muted;
+    border-subtitle-align: right;
+    border-subtitle-style: none;
+    background: transparent;
+}
+#composer.mode-edit { border-title-color: $primary; }
+#composer.mode-ask { border-title-color: $secondary; }
+#composer.mode-plan { border-title-color: $accent; }
+#composer.mode-auto { border-title-color: $mode-auto; }
+#composer:focus-within { border: round $primary 70%; border-title-color: $primary; }
+#composer.mode-ask:focus-within { border: round $secondary 70%; border-title-color: $secondary; }
+#composer.mode-plan:focus-within { border: round $accent 70%; border-title-color: $accent; }
+#composer.mode-auto:focus-within { border: round $mode-auto 70%; border-title-color: $mode-auto; }
+#composer.busy { border: round $border; border-title-color: $text-muted; }
+
+#composer #prompt-row {
+    width: 100%;
+    height: auto;
+}
+AttachmentTray {
+    width: 100%;
+    height: auto;
+    margin: 0 0 1 0;
+    display: none;
+}
+
+#composer .prompt-glyph {
+    width: 2;
+    height: 1;
+    color: $primary;
+}
+#composer.busy .prompt-glyph { color: $text-muted; }
+
+PromptInput {
+    height: auto;
+    min-height: 1;
+    max-height: 10;
+    border: none;
+    padding: 0;
+    background: transparent;
+}
+PromptInput:focus { border: none; background: transparent; }
+
+CompletionMenu {
+    height: auto;
+    max-height: 18;
+    margin: 0 2;
+    padding: 0 1;
+    border: round $border;
+    background: $surface;
+    display: none;
+    scrollbar-size-vertical: 1;
+}
+CompletionMenu.visible { display: block; }
+CompletionMenu > .option-list--option-highlighted {
+    background: $primary 22%;
+    text-style: none;
+}
+CompletionMenu:focus > .option-list--option-highlighted {
+    background: $primary 22%;
+}
+
+StatusBar {
+    height: 1;
+    padding: 0 3;
+}
+StatusBar #status-left { width: 1fr; }
+StatusBar #status-right { width: auto; }
+
+Sidebar {
+    width: 34;
+    height: 1fr;
+    padding: 1 2;
+    background: $surface;
+    border-left: vkey $border-blurred;
+    overflow-y: auto;
+    scrollbar-size-vertical: 1;
+}
+Sidebar.hidden { display: none; }
+Sidebar Static { height: auto; }
+Sidebar .section-title {
+    color: $text-muted;
+    text-style: bold;
+    margin: 1 0 0 0;
+}
+Sidebar .sb-mascot { width: 1fr; height: auto; align-horizontal: center; margin: 0 0 1 0; }
+
+Sidebar.compact .sb-mascot { display: none; }
+
+Sidebar.no-mascot .sb-mascot { display: none; }
+Sidebar.compact #sb-session-title { margin: 0; }
+Sidebar #sb-session { height: auto; }
+Sidebar #sb-session:hover { background: $boost; }
+Sidebar #sb-context:hover, Sidebar #sb-tokens:hover, Sidebar #sb-change:hover { background: $boost; }
+Sidebar .sb-spacer { height: 1fr; min-height: 1; }
+Sidebar .sb-credit { margin: 1 0 0 0; }
+
+ChatsPanel {
+    width: 38;
+    height: 1fr;
+    padding: 1 0 0 0;
+    background: $surface;
+    border-right: vkey $border-blurred;
+}
+ChatsPanel.hidden { display: none; }
+ChatsPanel .chats-head { height: 1; padding: 0 2; margin: 0 0 1 0; }
+ChatsPanel .chats-title { width: 1fr; }
+ChatsPanel .chats-new { width: auto; }
+ChatsPanel .chats-clear { width: auto; margin: 0 2 0 0; }
+ChatsPanel .chats-clear.-empty { display: none; }
+ChatsPanel #chat-search {
+    margin: 0 1 1 1;
+    width: 1fr;
+    border: none;
+    background: $boost;
+    padding: 0 1;
+}
+ChatsPanel #chat-search:focus { background: $primary 15%; }
+ChatsPanel ChatList {
+    width: 100%;
+    height: 1fr;
+    border: none;
+    padding: 0 1;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+}
+ChatsPanel ChatList > .option-list--option { padding: 0 1; }
+ChatsPanel ChatList > .option-list--option-hover { background: $primary 10%; }
+ChatsPanel ChatList > .option-list--option-highlighted { background: $primary 18%; text-style: none; }
+ChatsPanel ChatList:focus > .option-list--option-highlighted { background: $primary 28%; text-style: none; }
+ChatsPanel #chats-empty { height: 1fr; padding: 1 3; display: none; }
+ChatsPanel #chats-detail { height: 1; padding: 0 2; margin: 1 0 0 0; border-top: none; }
+ChatsPanel .chats-hints { height: 1; padding: 0 2; }
+
+CommandPalette {
+    background: $background 70%;
+    align-horizontal: center;
+}
+CommandPalette > Vertical {
+    width: 84;
+    max-width: 94%;
+    height: auto;
+    max-height: 86%;
+    margin-top: 3;
+    visibility: visible;
+    border: round $border;
+    background: $surface;
+}
+CommandPalette #--input {
+    height: 3;
+    padding: 1 3 0 3;
+    border: none;
+    border-bottom: solid $border-blurred;
+    background: transparent;
+}
+CommandPalette #--input.--list-visible { border-bottom: solid $border-blurred; }
+CommandPalette #palette-prompt {
+    width: 2;
+    color: $primary;
+    background: transparent;
+}
+CommandPalette CommandInput,
+CommandPalette CommandInput:focus {
+    margin-top: 0;
+    height: 1;
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: $foreground;
+}
+CommandPalette #--results {
+    overlay: none;
+    height: auto;
+}
+CommandPalette CommandList {
+    max-height: 12;
+    border: none;
+    padding: 1 2;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+    scrollbar-gutter: stable;
+}
+CommandPalette.-medium CommandList { max-height: 16; }
+CommandPalette.-roomy CommandList { max-height: 22; }
+CommandPalette.-tall CommandList { max-height: 28; }
+CommandPalette CommandList > .option-list--option {
+    padding: 0 2;
+    text-style: none;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    color: $foreground;
+}
+CommandPalette CommandList > .option-list--separator { color: transparent; }
+CommandPalette CommandList > .option-list--option-highlighted,
+CommandPalette CommandList:focus > .option-list--option-highlighted {
+    background: $primary 20%;
+    color: $foreground;
+    text-style: none;
+}
+CommandPalette > .command-palette--highlight { color: $primary; text-style: bold; }
+CommandPalette LoadingIndicator {
+    height: 1;
+    border: none;
+    color: $primary;
+    background: transparent;
+}
+CommandPalette #palette-hints {
+    height: 2;
+    padding: 0 3;
+    border-top: solid $border-blurred;
+}
+
+Toast {
+    background: $panel;
+    border-left: outer $primary;
+    padding: 0 1;
+    margin-top: 1;
+}
+Toast.-warning { border-left: outer $warning; }
+Toast.-error { border-left: outer $error; }
+Toast .toast--title { color: $foreground; }
+
+ModalScreen {
+    background: $background 75%;
+    align: center middle;
+}
+
+#dialog {
+    width: 90%;
+    max-width: 100;
+    height: auto;
+    max-height: 94%;
+    padding: 0;
+    border: round $primary 45%;
+    background: $surface;
+}
+#dialog.small { width: 64; max-width: 94%; }
+#dialog.danger { border: round $error 85%; }
+#dialog.caution { border: round $warning 80%; }
+
+#dialog .dialog-header { height: 3; padding: 0 2; background: $panel; }
+#dialog .dialog-title { width: 1fr; height: 3; content-align: left middle; }
+#dialog .dialog-close { width: 3; height: 3; }
+
+#dialog .dialog-body { height: auto; padding: 1 2; }
+#dialog .dialog-lead { color: $text-muted; margin: 0 0 1 0; height: auto; }
+#dialog .dialog-label { color: $text-muted; margin: 1 0 0 0; height: auto; }
+#dialog .dialog-label.first { margin: 0; }
+
+#dialog .command-box {
+    height: auto;
+    max-height: 12;
+    padding: 0 1;
+    margin: 0;
+    border-left: outer $border;
+    background: $background;
+    overflow-y: auto;
+    scrollbar-size-vertical: 1;
+}
+#dialog #preview {
+    height: auto;
+    max-height: 16;
+    margin: 1 0 0 0;
+    padding: 0 1;
+    border-left: outer $border;
+    background: $background;
+    scrollbar-size-vertical: 1;
+}
+#dialog #preview Static { width: 100%; }
+
+#dialog .callout {
+    height: auto;
+    margin: 0 0 1 0;
+    padding: 0 1;
+    border-left: outer $warning;
+    background: $warning 10%;
+}
+#dialog .callout.danger { border-left: outer $error; background: $error 12%; }
+
+#dialog Input {
+    margin: 0;
+    border: round $border;
+    background: $background;
+    padding: 0 1;
+}
+#dialog Input:focus { border: round $primary; background: $background; }
+
+#dialog .dialog-foot { height: auto; padding: 1 2; background: $panel; }
+#dialog .dialog-foot .buttons { height: auto; width: 100%; align-horizontal: right; }
+#dialog .dialog-hints { height: auto; color: $text-muted; margin: 1 0 0 0; }
+#dialog .dialog-foot > .dialog-hints:first-child { margin: 0; }
+
+StatusLine {
+    height: auto;
+    margin: 0 0 1 0;
+    padding: 0 1;
+    border-left: outer $accent;
+    background: $accent 10%;
+}
+StatusLine.-ok { border-left: outer $success; background: $success 10%; }
+StatusLine.-warn { border-left: outer $warning; background: $warning 10%; }
+StatusLine.-error { border-left: outer $error; background: $error 12%; }
+StatusLine.-empty { display: none; }
+
+#dialog Button {
+    margin: 0 0 0 2;
+    min-width: 12;
+    text-style: bold;
+    border: none;
+    height: 1;
+    background: $border;
+    color: $foreground;
+}
+#dialog Button:hover { background: $border 70%; tint: $foreground 10%; }
+#dialog Button.-primary { background: $primary; color: $background; }
+#dialog Button.-success { background: $success; color: $background; }
+#dialog Button.-error { background: $error; color: $background; }
+#dialog Button:hover { text-style: bold; }
+#dialog Button:focus { text-style: bold; tint: $foreground 18%; }
+#dialog Button.-active { text-style: bold; }
+#dialog .buttons.many Button { margin: 0 0 0 1; min-width: 10; }
+#dialog Button:disabled { opacity: 50%; }
+#dialog Button.ghost { background: transparent; color: $primary; min-width: 0; margin: 0; }
+#dialog Button.ghost:hover { background: $primary 20%; tint: transparent; }
+#dialog Button.ghost:focus { background: $primary 25%; tint: transparent; }
+
+#dialog DirectoryTree {
+    height: auto;
+    min-height: 3;
+    max-height: 12;
+    margin: 1 0 0 0;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+}
+#dialog OptionList {
+    height: auto;
+    max-height: 18;
+    border: none;
+    padding: 0;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+}
+
+#dialog OptionList > .option-list--option { padding: 0 1; height: 1; }
+#dialog OptionList > .option-list--option-hover { background: $primary 10%; }
+#dialog OptionList > .option-list--option-highlighted { background: $primary 24%; text-style: none; }
+#dialog OptionList:focus > .option-list--option-highlighted { background: $primary 30%; }
+
+#form-body {
+    height: auto;
+    max-height: 23;
+    padding: 1 3;
+    scrollbar-size-vertical: 1;
+}
+SectionTitle { height: 1; margin: 0; width: 1fr; }
+#dialog .section-row { height: 1; margin: 1 0 1 0; }
+#dialog .section-row SectionTitle { margin: 0; }
+#dialog .section-row Button { margin: 0 0 0 2; }
+
+#dialog .field { height: auto; margin: 0 0 1 0; }
+#dialog .form-row { height: 1; margin: 0; }
+#dialog .form-row.gap { margin-top: 1; }
+#dialog #key-row { margin-top: 1; }
+#dialog .form-label { width: 18; color: $text-muted; }
+#dialog .form-row Input {
+    width: 1fr;
+    height: 1;
+    margin: 0;
+    padding: 0 1;
+    border: none;
+    border-left: outer $border;
+    background: $panel;
+}
+#dialog .form-row Input:focus { border: none; border-left: outer $primary; background: $primary 16%; }
+#dialog .form-row Input:disabled { background: transparent; color: $text-muted; border-left: outer $border-blurred; }
+#dialog .field-note { height: auto; margin: 0 0 0 18; padding: 0 0 0 1; color: $text-muted; }
+#dialog .field-note.warn { color: $warning; }
+
+#dialog #models-empty { margin: 0 0 1 18; padding: 0 0 0 1; height: auto; }
+#dialog #models-row { margin: 0; }
+#dialog #f-models {
+    height: auto;
+    max-height: 8;
+    margin: 0 0 0 18;
+    border: none;
+    padding: 0;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+}
+#dialog #models-keys { margin: 1 0 1 18; }
+#dialog #f-effort {
+    height: auto;
+    max-height: 7;
+    margin: 0 0 0 18;
+    border: none;
+    padding: 0;
+    background: transparent;
+    scrollbar-size-vertical: 1;
+}
+#dialog #f-models > .selection-list--button { color: $border; background: $border; }
+#dialog #f-models > .selection-list--button-highlighted { color: $foreground 40%; background: $foreground 40%; }
+#dialog #f-models > .selection-list--button-selected { color: $background; background: $success; }
+#dialog #f-models > .selection-list--button-selected-highlighted { color: $background; background: $success; }
+
+#dialog RadioSet.choice {
+    layout: horizontal;
+    width: 1fr;
+    height: 1;
+    border: none;
+    padding: 0;
+    background: transparent;
+}
+#dialog RadioSet.choice:focus { border: none; background: transparent; }
+#dialog RadioSet.choice Choice {
+    width: auto;
+    height: 1;
+    margin: 0 3 0 0;
+    padding: 0;
+    background: transparent;
+}
+#dialog RadioSet.choice Choice > .toggle--button { color: $text-muted; background: transparent; }
+#dialog RadioSet.choice Choice.-on > .toggle--button { color: $primary; background: transparent; }
+#dialog RadioSet.choice Choice > .toggle--label { color: $text-muted; background: transparent; }
+#dialog RadioSet.choice Choice.-on > .toggle--label { color: $foreground; text-style: bold; background: transparent; }
+#dialog RadioSet.choice:focus > Choice.-selected > .toggle--label { background: $primary 28%; color: $foreground; }
+
+#dialog #prov-detail,
+#dialog #preset-detail {
+    height: auto;
+    min-height: 2;
+    margin: 1 0 0 0;
+    padding: 0 1;
+    color: $text-muted;
+    border-left: outer $border-blurred;
+}
+#dialog #prov-list { max-height: 14; }
+#dialog #presets { max-height: 20; }
+#dialog #prov-columns { height: 1; padding: 0 1; margin: 0 0 1 0; }
+
+#help-body {
+    height: auto;
+    max-height: 27;
+    padding: 1 2;
+    scrollbar-size-vertical: 1;
+}
+#dialog #picker-empty { padding: 0 1; margin: 1 0 0 0; color: $text-muted; display: none; height: auto; }
+#dialog #picker-note { padding: 0 1; margin: 1 0 0 0; color: $text-muted; height: auto; }
+
+#dialog #ctx-presets { height: auto; max-height: 13; margin: 0; }
+#dialog #ctx-presets > .option-list--option { padding: 0 2; }
+#dialog #ctx-presets > .option-list--option-disabled { color: $text-muted; }
+#dialog #ctx-note { height: auto; padding: 0 1; margin: 1 0 0 0; }
+
+#dialog #models,
+#dialog #themes { margin: 1 0 0 0; }
+#dialog #models > .option-list--option,
+#dialog #themes > .option-list--option { padding: 0 2; }
+#dialog #models > .option-list--option-disabled { color: $text-muted; }
+#dialog #attach-where { height: 1; margin: 1 0 0 0; }
+#dialog #attach-jump { height: 1; margin: 1 0 0 0; }
+#dialog #attach-status { height: auto; margin: 1 0 0 0; padding: 0 1; border-left: outer $border-blurred; }
+
+ContextMenu {
+    background: transparent;
+    align: left top;
+}
+#ctx-menu {
+    border: round $border;
+    background: $surface;
+    padding: 0 1;
+    scrollbar-size-vertical: 0;
+}
+#ctx-menu > .option-list--option { padding: 0 1; }
+#ctx-menu > .option-list--option-highlighted,
+#ctx-menu:focus > .option-list--option-highlighted {
+    background: $primary 22%;
+    text-style: none;
+}
+#ctx-menu > .option-list--option-disabled { color: $text-muted; }
+
+Screen.-tall #form-body { max-height: 33; }
+Screen.-tall #help-body { max-height: 37; }
+Screen.-tall #dialog #prov-list { max-height: 18; }
+Screen.-tall #dialog #models,
+Screen.-tall #dialog #themes { max-height: 24; }
+Screen.-tall #dialog DirectoryTree { max-height: 20; }
+Screen.-tall #dialog #preview { max-height: 24; }
+
+Screen.-medium #form-body { max-height: 18; }
+Screen.-medium #help-body { max-height: 22; }
+Screen.-medium #dialog #prov-list { max-height: 9; }
+Screen.-medium #dialog #presets { max-height: 17; }
+Screen.-medium #dialog #models,
+Screen.-medium #dialog #themes { max-height: 16; }
+Screen.-medium #dialog DirectoryTree { max-height: 7; }
+Screen.-medium #dialog #preview { max-height: 11; }
+
+Screen.-short #form-body { max-height: 12; }
+Screen.-short #help-body { max-height: 16; }
+Screen.-short #dialog #prov-list { max-height: 7; }
+Screen.-short #dialog #presets { max-height: 11; }
+Screen.-short #dialog #models,
+Screen.-short #dialog #themes { max-height: 10; }
+Screen.-short #dialog DirectoryTree { max-height: 5; }
+Screen.-short #dialog #preview { max-height: 5; }
+Screen.-short #dialog #prov-detail,
+Screen.-short #dialog #preset-detail,
+Screen.-short #dialog #picker-note,
+Screen.-short #dialog #attach-jump { display: none; }
+
+Screen.-tiny #form-body { max-height: 8; }
+Screen.-tiny #help-body { max-height: 10; }
+Screen.-tiny #dialog #prov-list { max-height: 5; }
+Screen.-tiny #dialog #presets { max-height: 5; }
+Screen.-tiny #dialog #models,
+Screen.-tiny #dialog #themes { max-height: 4; }
+Screen.-tiny #dialog DirectoryTree { max-height: 3; }
+Screen.-tiny #dialog #preview { max-height: 3; }
+Screen.-tiny #dialog #prov-detail,
+Screen.-tiny #dialog #preset-detail,
+Screen.-tiny #dialog #attach-jump,
+Screen.-tiny #dialog .dialog-hints,
+Screen.-tiny #dialog .dialog-label { display: none; }
+
+Button, Button:hover, Button:focus, Button.-active, Button:focus:hover { text-style: bold; }

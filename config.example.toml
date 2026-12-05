@@ -1,0 +1,123 @@
+# RBH Code example config (TOML v1.0).
+# Copy this file to ~/.config/rbhcode/config.toml and edit it.
+# Lines that start with "# " followed by a key show the default or an example. Remove "# " to use them.
+
+# Use "provider/model", or just "provider" to use its default_model.
+# If not set, the first provider that has an API key is used.
+# model = "anthropic/claude-sonnet-5-5"
+
+# plan | ask | edit | auto
+permission_mode = "edit"
+
+# Files outside the workspace: deny | ask | allow
+outside_access = "deny"
+
+max_steps = 50
+max_tokens = 32768
+context_window = 128000
+shell_timeout = 120
+max_output_chars = 0
+
+# temperature = 0.2
+# reasoning_effort = "auto"
+# test_command = "pytest -q"
+
+# theme = "rbh-code"
+# mascot = true
+# auto_copy = true
+
+# completion_gate = true
+# completion_gate_max_nudges = 3
+# parallel_tools = true
+# max_parallel_tools = 8
+# loop_detection = true
+# loop_warn_after = 3
+# loop_stop_after = 5
+# ask_user = true
+# max_questions = 3
+
+# diagnostics = true
+# diagnostics_timeout = 30
+
+# web = true
+# skills = true
+# web_search_provider = "auto"
+# searxng_url = "http://localhost:8888"
+# native_web_search = "auto"
+# web_allowed_domains = ["python.org", "github.com"]
+
+# Command prefixes that run without asking. Dangerous commands always ask.
+allowed_commands = ["pytest", "npm test", "cargo test", "go test", "ruff check"]
+
+# Command to check a file after an edit. {file} is the file path.
+# [diagnostics_commands]
+# ".ts" = "npx tsc --noEmit"
+# ".rs" = "cargo check --quiet"
+
+# MCP servers work only in this user config, never in a project's .rbhcode/config.toml.
+# [mcp_servers.files]
+# command = "npx"
+# args = ["-y", "@modelcontextprotocol/server-filesystem", "."]
+# cwd = "."
+# auto_approve = ["read_file", "list_directory"]
+# startup_timeout = 30
+# tool_timeout = 120
+#
+# [mcp_servers.files.env]
+# DEBUG = "0"
+#
+# [mcp_servers.github]
+# url = "https://api.githubcopilot.com/mcp/"
+#
+# [mcp_servers.github.headers]
+# Authorization = "Bearer ${GITHUB_TOKEN}"
+#
+# [mcp_servers.legacy]
+# url = "http://localhost:9000/sse"
+# type = "sse"
+
+# Built-in providers: anthropic, openai, gemini, openrouter, deepseek, xai, mistral, groq, ollama, lmstudio.
+# A table with the same name changes only the fields you write.
+# [providers.ollama]
+# base_url = "http://localhost:11434/v1"
+# default_model = "qwen3.8:27b"
+# context_window = 32768
+# reasoning_effort = "medium"
+# Ollama ignores num_ctx on /v1. Start the server with OLLAMA_CONTEXT_LENGTH=32768.
+#
+# [providers.ollama.model_vision]
+# "llava:13b" = true
+# "qwen3-coder:30b" = false
+
+# A new provider needs "type" (openai | anthropic | gemini) and "base_url".
+# [providers.vllm]
+# type = "openai"
+# base_url = "http://gpu-box:8000/v1"
+# default_model = "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+# api_key_env = ""
+#
+# [providers.together]
+# type = "openai"
+# base_url = "https://api.together.xyz/v1"
+# api_key_env = "TOGETHER_API_KEY"
+# default_model = "Qwen/Qwen3-Coder-30B-A3B-Instruct"
+#
+# [providers.gateway]
+# type = "openai"
+# base_url = "https://llm-gateway.example.com/v1"
+# timeout = 300
+#
+# [providers.gateway.headers]
+# X-Gateway-Token = "${GATEWAY_TOKEN}"
+#
+# [providers.gateway.extra_body]
+# user = "rbhcode"
+#
+# [providers.claude-proxy]
+# type = "anthropic"
+# base_url = "https://claude-proxy.example.com"
+# api_key_env = "PROXY_KEY"
+# default_model = "claude-sonnet-5-5"
+#
+# [providers.gemini.extra_body.generationConfig.thinkingConfig]
+# thinkingLevel = "low"

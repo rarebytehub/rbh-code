@@ -1,0 +1,95 @@
+.mascot{display:inline-block;line-height:0;flex:none;user-select:none}
+.mascot svg{width:100%;height:100%;overflow:visible;display:block}
+:where(.mascot svg *){transform-box:fill-box;transform-origin:50% 50%}
+
+.m-thought,.m-cog,.m-sparks,.m-drop,.m-eyes-happy,.m-brows,.m-o,.m-talk,.m-grin,.m-sad{display:none}
+.m-bulb{fill:#8CC4FF}.m-glow{fill:#6CC8FF;opacity:0}
+.m-body{transform-origin:50% 100%;animation:m-bob 3.2s ease-in-out infinite}
+.m-ant{transform-origin:50% 100%;animation:m-sway 2.8s ease-in-out infinite}
+.m-eye{animation:m-blink 5s infinite}
+.m-look{transform:translate(calc(var(--lx,0)*1px),calc(var(--ly,0)*1px));transition:transform .14s ease-out}
+.m-arm{transform-origin:50% 8%}
+
+@keyframes m-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes m-sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes m-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes m-pop{0%,100%{opacity:.15;transform:scale(.6)}40%{opacity:1;transform:scale(1)}}
+@keyframes m-spin{to{transform:rotate(360deg)}}
+
+.mascot[data-state=wave] .m-arm-r{animation:m-wave 4.2s ease-in-out .5s 1 both}
+@keyframes m-wave{0%{transform:rotate(0)}10%{transform:rotate(-140deg)}20%{transform:rotate(-168deg)}30%{transform:rotate(-132deg)}40%{transform:rotate(-168deg)}50%{transform:rotate(-132deg)}60%{transform:rotate(-166deg)}72%{transform:rotate(-140deg)}100%{transform:rotate(0)}}
+
+.mascot[data-state=thinking] .m-body{animation:m-think 3s ease-in-out infinite}
+.mascot[data-state=thinking] .m-eyes{animation:m-glance 2.8s ease-in-out infinite}
+.mascot[data-state=thinking] .m-smile{display:none}
+.mascot[data-state=thinking] .m-o{display:inline}
+.mascot[data-state=thinking] .m-thought{display:inline}
+.mascot[data-state=thinking] .m-thought circle{animation:m-pop 1.6s ease-in-out infinite}
+.mascot[data-state=thinking] .m-thought circle:nth-child(2){animation-delay:.25s}
+.mascot[data-state=thinking] .m-thought circle:nth-child(3){animation-delay:.5s}
+.mascot[data-state=thinking] .m-glow{animation:m-glow 1.6s ease-in-out infinite}
+@keyframes m-think{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-2px)}}
+@keyframes m-glance{0%,100%{transform:translate(3.5px,-4px)}50%{transform:translate(-2px,-3.5px)}}
+@keyframes m-glow{0%,100%{opacity:0}50%{opacity:.5}}
+
+.mascot[data-state=working] .m-body{animation:m-work .7s ease-in-out infinite}
+.mascot[data-state=working] .m-eyes{animation:m-scan 1.5s ease-in-out infinite alternate}
+.mascot[data-state=working] .m-arm-l{animation:m-type .42s ease-in-out infinite alternate}
+.mascot[data-state=working] .m-arm-r{animation:m-type .42s ease-in-out -.21s infinite alternate-reverse}
+.mascot[data-state=working] .m-cog{display:inline}
+.mascot[data-state=working] .m-cog circle:first-child{animation:m-spin 2.4s linear infinite}
+.mascot[data-state=working] .m-glow{opacity:.35}
+@keyframes m-work{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
+@keyframes m-scan{from{transform:translate(-3.4px,3px)}to{transform:translate(3.4px,3px)}}
+@keyframes m-type{from{transform:rotate(-12deg)}to{transform:rotate(16deg)}}
+
+.mascot[data-state=writing] .m-smile{display:none}
+.mascot[data-state=writing] .m-talk{display:inline;animation:m-talk .3s ease-in-out infinite alternate}
+@keyframes m-talk{from{transform:scale(.9,.3)}to{transform:scale(.8,1)}}
+
+.mascot[data-state=waiting] .m-body{animation:m-wait 2.4s ease-in-out infinite}
+.mascot[data-state=waiting] .m-bulb{fill:#F5A524}
+.mascot[data-state=waiting] .m-glow{fill:#F5A524;animation:m-alert 1s ease-in-out infinite}
+.mascot[data-state=waiting] .m-arm-r{animation:m-hand 1s ease-in-out infinite alternate;transform:rotate(-150deg)}
+.mascot[data-state=waiting] .m-eyes{transform:scale(1.1)}
+@keyframes m-wait{0%,100%{transform:rotate(4deg)}50%{transform:rotate(6.5deg)}}
+@keyframes m-alert{0%,100%{opacity:.05}50%{opacity:.75}}
+@keyframes m-hand{from{transform:rotate(-142deg)}to{transform:rotate(-160deg)}}
+
+.mascot[data-state=happy] .m-body{animation:m-jump .9s ease-out 1,m-bob 3.2s ease-in-out .9s infinite}
+.mascot[data-state=happy] .m-look{display:none}
+.mascot[data-state=happy] .m-eyes-happy,.mascot[data-state=happy] .m-sparks{display:inline}
+.mascot[data-state=happy] .m-smile{display:none}
+.mascot[data-state=happy] .m-grin{display:inline}
+.mascot[data-state=happy] .m-arm-l{animation:m-cheer-l .5s ease-in-out infinite alternate;transform:rotate(150deg)}
+.mascot[data-state=happy] .m-arm-r{animation:m-cheer-r .5s ease-in-out infinite alternate;transform:rotate(-150deg)}
+.mascot[data-state=happy] .m-sparks path{animation:m-twinkle 1s ease-in-out infinite}
+.mascot[data-state=happy] .m-sparks path:nth-child(2){animation-delay:.3s}
+.mascot[data-state=happy] .m-sparks path:nth-child(3){animation-delay:.6s}
+@keyframes m-jump{0%{transform:translateY(0) scale(1,1)}14%{transform:translateY(0) scale(1.07,.88)}40%{transform:translateY(-15px) scale(.95,1.07)}70%{transform:translateY(0) scale(1.06,.92)}86%{transform:scale(.98,1.03)}100%{transform:scale(1,1)}}
+@keyframes m-cheer-l{from{transform:rotate(138deg)}to{transform:rotate(158deg)}}
+@keyframes m-cheer-r{from{transform:rotate(-138deg)}to{transform:rotate(-158deg)}}
+@keyframes m-twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(20deg)}}
+
+.mascot[data-state=error] .m-body{animation:m-shake .5s ease-in-out 1}
+.mascot[data-state=error] .m-ant{animation:none;transform:rotate(26deg)}
+.mascot[data-state=error] .m-bulb{fill:#E74C3C}
+.mascot[data-state=error] .m-eyes{transform:translate(0,2px)}
+.mascot[data-state=error] .m-eye{animation:none}
+.mascot[data-state=error] .m-brows,.mascot[data-state=error] .m-sad,.mascot[data-state=error] .m-drop{display:inline}
+.mascot[data-state=error] .m-smile{display:none}
+.mascot[data-state=error] .m-drop{animation:m-drip 1.8s ease-in infinite}
+.mascot[data-state=error] .m-arm-l{transform:rotate(-8deg)}
+.mascot[data-state=error] .m-arm-r{transform:rotate(8deg)}
+@keyframes m-shake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-3px) rotate(-3deg)}40%{transform:translateX(3px) rotate(3deg)}60%{transform:translateX(-2px) rotate(-2deg)}80%{transform:translateX(2px) rotate(2deg)}}
+@keyframes m-drip{0%{transform:translateY(-2px);opacity:0}15%{opacity:.95}100%{transform:translateY(12px);opacity:0}}
+
+.mascot.hero{margin:0 0 14px;cursor:pointer}
+.mascot.hero:active .m-body{transform:scale(.97)}
+
+.tail .mascot{margin-left:-5px}
+
+@media (prefers-reduced-motion:reduce){
+  .mascot *{animation:none!important;transition:none!important}
+  .mascot[data-state=happy] .m-sparks{display:none}
+}

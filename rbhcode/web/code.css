@@ -1,0 +1,12 @@
+.hljs{color:#cdd6f4;background:transparent}
+.hljs-keyword,.hljs-built_in,.hljs-type,.hljs-literal,.hljs-doctag{color:#cba6f7}
+.hljs-string,.hljs-addition{color:#7dd3fc}
+.hljs-comment,.hljs-quote{color:#7f849c;font-style:italic}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-section{color:#89b4fa}
+.hljs-number{color:#fab387}
+.hljs-variable,.hljs-attr,.hljs-property,.hljs-params,.hljs-template-variable{color:#89dceb}
+.hljs-symbol,.hljs-bullet,.hljs-link,.hljs-meta,.hljs-selector-id,.hljs-selector-class{color:#f9e2af}
+.hljs-tag,.hljs-name,.hljs-selector-tag,.hljs-deletion{color:#f38ba8}
+.hljs-regexp,.hljs-punctuation,.hljs-operator,.hljs-subst{color:#a6b8e8}
+.hljs-emphasis{font-style:italic}
+.hljs-strong,.hljs-doctag{font-weight:700}

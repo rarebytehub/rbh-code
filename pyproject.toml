@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rbhcode"
+version = "0.1.0"
+description = "A modular AI coding agent for the terminal"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rare Byte Hub" }]
+maintainers = [{ name = "Rare Byte Hub" }]
+dependencies = [
+    "httpx>=0.27",
+    "httpcore>=1.0",
+    "rich>=13",
+    "textual>=8.2,<9",
+    "pillow>=10",
+    "textual-image>=0.8",
+    "ddgs>=9",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+tokens = ["tiktoken>=0.7"]
+
+[project.scripts]
+rbhcode = "rbhcode.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rbhcode*"]
+
+[tool.setuptools.package-data]
+"rbhcode.tui" = ["*.tcss"]
+"rbhcode.web" = ["*.html", "*.css", "*.svg", "js/*.js", "fonts/*.woff2", "vendor/*.js", "vendor/LICENSE*", "fonts/LICENSE*"]
