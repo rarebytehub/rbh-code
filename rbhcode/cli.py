@@ -20,6 +20,7 @@ from rbhcode.reasoning import effort_choices
 from rbhcode.session import SessionStore
 from rbhcode.tools import ToolRegistry, default_tools
 from rbhcode.ui import TerminalUI
+from rbhcode.updater import update_main
 
 NO_TERMINAL = ("RBH Code needs a terminal for its interactive interface. Run one prompt with "
                "-p \"...\" (or -p - to read it from stdin), or use the browser version: rbhcode web")
@@ -30,7 +31,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         prog="rbhcode",
         description="AI coding agent for your terminal.",
         epilog="Manage providers with: rbhcode provider {list,add,remove,use,models,test} (see --help). "
-               "Browser version: rbhcode web (see rbhcode web --help)",
+               "Browser version: rbhcode web (see rbhcode web --help). "
+               "Update to the latest release: rbhcode update",
     )
     p.add_argument("prompt", nargs="?", help="Initial prompt for the interactive session")
     p.add_argument("-p", "--print", dest="print_prompt", metavar="PROMPT",
@@ -142,6 +144,8 @@ def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "provider":
         sys.exit(provider_main(argv[1:]))
+    if argv and argv[0] == "update":
+        sys.exit(update_main(argv[1:]))
     if argv and argv[0] == "web":
         from rbhcode.server import run_web
 

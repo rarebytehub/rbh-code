@@ -7,7 +7,7 @@ from typing import Callable
 from rbhcode.commands import COMMANDS, CommandInfo
 from rbhcode.config import PERMISSION_MODES
 from rbhcode.filesearch import fuzzy_score
-from rbhcode.tui.theme import MODE_HELP
+from rbhcode.palette import MODE_HELP
 
 MAX_ITEMS = 8
 

@@ -49,7 +49,7 @@ from rbhcode.tui.dialog import (
 from rbhcode.tui import clipboard
 from rbhcode.tui.hoverlist import HoverList
 from rbhcode.tui.screens import ConfirmScreen
-from rbhcode.tui.theme import C
+from rbhcode.palette import C
 from rbhcode.tui.widgets import ClipboardInput, HintBar, clip
 
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

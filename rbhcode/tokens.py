@@ -58,14 +58,6 @@ def backend() -> str:
     return "tiktoken" if _encoder is not None else "heuristic"
 
 
-def _set_encoder(encoder: Any) -> None:
-    global _encoder, _state
-    with _lock:
-        _encoder = encoder
-        _state = "ready" if encoder is not None else "unavailable"
-        _cache.clear()
-
-
 def _heuristic(text: str) -> int:
     ascii_chars = len(text.encode("ascii", "ignore"))
     other = len(text) - ascii_chars

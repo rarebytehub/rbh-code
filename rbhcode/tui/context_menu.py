@@ -12,9 +12,9 @@ from textual.widgets import OptionList
 from textual.widgets.option_list import Option
 
 from rbhcode.tui.hoverlist import HoverList
-from rbhcode.tui.theme import C
+from rbhcode.palette import C
 
-MenuItem = tuple[str, "Callable[[], None] | None", str]
+MenuItem = tuple[str, Callable[[], None] | None, str]
 
 
 class ContextMenu(ModalScreen[None]):

@@ -5,63 +5,10 @@ from pygments.style import Style
 from pygments.token import Comment, Generic, Keyword, Name, Number, Operator, Punctuation, String, Token
 from textual.theme import Theme
 
-from rbhcode.palette import LOGO, MODE_HELP, MODE_STYLES, PROMPT, SEP, SPINNER, C  # noqa: F401
+from rbhcode.palette import C
 from rbhcode.tui.palettes import PALETTES
 
 DEFAULT_THEME = "rbh-code"
-
-RBHCODE = Theme(
-    name=DEFAULT_THEME,
-    primary=C.PRIMARY,
-    secondary=C.SECONDARY,
-    accent=C.ACCENT,
-    warning=C.WARNING,
-    error=C.ERROR,
-    success=C.SUCCESS,
-    foreground=C.TEXT,
-    background=C.BG,
-    surface=C.SURFACE,
-    panel=C.PANEL,
-    dark=True,
-    variables={
-        "border": C.BORDER_STRONG,
-        "border-blurred": C.BORDER,
-        "block-cursor-background": C.PRIMARY,
-        "block-cursor-foreground": C.BG,
-        "input-selection-background": f"{C.PRIMARY} 30%",
-        "input-cursor-background": C.PRIMARY,
-        "input-cursor-foreground": C.BG,
-        "footer-key-foreground": C.PRIMARY,
-        "scrollbar": C.BORDER,
-        "scrollbar-hover": C.BORDER_STRONG,
-        "scrollbar-active": C.PRIMARY,
-        "scrollbar-background": C.BG,
-        "scrollbar-background-hover": C.BG,
-        "scrollbar-background-active": C.BG,
-        "link-style": "none",
-        "link-style-hover": "bold",
-        "link-background-hover": "transparent",
-        "markdown-h1-color": C.PRIMARY,
-        "markdown-h1-background": "transparent",
-        "markdown-h1-text-style": "bold",
-        "markdown-h2-color": C.PRIMARY,
-        "markdown-h2-background": "transparent",
-        "markdown-h2-text-style": "bold",
-        "markdown-h3-color": C.SECONDARY,
-        "markdown-h3-background": "transparent",
-        "markdown-h3-text-style": "bold",
-        "markdown-h4-color": C.TEXT,
-        "markdown-h4-background": "transparent",
-        "markdown-h4-text-style": "bold",
-        "markdown-h5-color": C.MUTED,
-        "markdown-h5-background": "transparent",
-        "markdown-h5-text-style": "bold",
-        "markdown-h6-color": C.MUTED,
-        "markdown-h6-background": "transparent",
-        "markdown-h6-text-style": "none",
-    },
-)
-
 
 class RBHCodeStyle(Style):
     background_color = C.BG
@@ -103,8 +50,8 @@ def _mix(a: str, b: str, amount: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * amount):02X}" for x, y in zip(ca, cb))
 
 
-def _build(name: str, c: dict[str, str]) -> Theme:
-    border_strong = _mix(c["border"], c["text"], 0.18)
+def _build(name: str, c: dict[str, str], border_strong: str | None = None) -> Theme:
+    border_strong = border_strong or _mix(c["border"], c["text"], 0.18)
     return Theme(
         name=name,
         primary=c["primary"], secondary=c["secondary"], accent=c["accent"],
@@ -151,6 +98,15 @@ def _build(name: str, c: dict[str, str]) -> Theme:
     )
 
 
+RBHCODE = _build(
+    DEFAULT_THEME,
+    dict(
+        bg=C.BG, surface=C.SURFACE, panel=C.PANEL, border=C.BORDER, text=C.TEXT, muted=C.MUTED,
+        primary=C.PRIMARY, secondary=C.SECONDARY, accent=C.ACCENT,
+        success=C.SUCCESS, warning=C.WARNING, error=C.ERROR,
+    ),
+    border_strong=C.BORDER_STRONG,
+)
 THEMES: list[Theme] = [RBHCODE] + [_build(name, colors) for name, colors in PALETTES.items()]
 THEME_NAMES: frozenset[str] = frozenset(t.name for t in THEMES)
 

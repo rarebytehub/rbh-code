@@ -39,6 +39,8 @@ max_output_chars = 0
 # diagnostics = true
 # diagnostics_timeout = 30
 
+# auto_update = "install"
+
 # web = true
 # skills = true
 # web_search_provider = "auto"

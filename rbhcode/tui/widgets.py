@@ -44,31 +44,12 @@ from rbhcode.attachments import (
     parse_dropped_paths,
     store_image,
 )
-from rbhcode.palette import (  # noqa: F401
-    FILE_GLYPH,
-    IMAGE_GLYPH,
-    REMOVE_GLYPH,
-    TOOL_COLORS,
-    TOOL_LABELS,
-    icons,
-    tool_color,
-    tool_label,
-)
+from rbhcode.palette import FILE_GLYPH, IMAGE_GLYPH, MODE_STYLES, REMOVE_GLYPH, SEP, SPINNER, C, icons, tool_label
 from rbhcode.tools.todo import sidebar_summary
 from rbhcode.tools.web import SearchMeta, SearchResult, parse_results, parse_search_meta
 from rbhcode.tui.complete import Completer, Completion, CompletionResult
 from rbhcode.tui.hoverlist import HoverList
-from rbhcode.tui.theme import (  # noqa: F401
-    CODE_BACKGROUND,
-    CODE_THEME,
-    LOGO,
-    MODE_HELP,
-    MODE_STYLES,
-    PROMPT,
-    SEP,
-    SPINNER,
-    C,
-)
+from rbhcode.tui.theme import CODE_BACKGROUND, CODE_THEME
 
 _READ_LINE = re.compile(r"^\s*(\d+)\t(.*)$")
 
@@ -503,20 +484,6 @@ class ChatLog(VerticalScroll):
         else:
             self.anchor()
             self.release_anchor()
-
-    def watch_scroll_y(self, old_value: float, new_value: float) -> None:
-        self._moving_down = new_value > old_value
-        super().watch_scroll_y(old_value, new_value)
-
-    def _check_anchor(self) -> None:
-        # Textual re-attaches the anchor only at the exact last line, so allow a little slack when moving down.
-        if not (self._anchored and self._anchor_released):
-            return
-        if self.scroll_y >= self.max_scroll_y or (
-            getattr(self, "_moving_down", False) and self.scroll_y >= self.max_scroll_y - 2
-        ):
-            self._anchor_released = False
-            self.scroll_end(animate=False, immediate=True)
 
     def resume_follow(self) -> None:
         self._follow_started = False

@@ -18,7 +18,7 @@ from textual.command import (
 from textual.containers import Horizontal, Vertical
 from textual.widgets import LoadingIndicator, Static
 
-from rbhcode.tui.theme import C
+from rbhcode.palette import C
 from rbhcode.tui.widgets import HintBar
 
 Entry = tuple[str, str, Callable[[], Any], str]
@@ -65,8 +65,6 @@ class AgentPalette(CommandPalette):
         command_list.clear_options().add_options(items)
         if ordered:
             command_list.highlighted = 0
-        self._list_visible = bool(ordered)
-        self._hit_count = len(ordered)
 
 
 class EntryProvider(Provider):

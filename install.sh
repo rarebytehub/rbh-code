@@ -9,9 +9,11 @@
 set -eu
 
 VERSION="${RBHCODE_VERSION:-0.1.0}"
-SRC="${RBHCODE_SRC:-https://github.com/rarebytehub/rbh-code/archive/refs/tags/v${VERSION}.tar.gz}"
+BASE_URL="https://github.com/rarebytehub/rbh-code/releases/download/v${VERSION}"
+WHEEL="rbhcode-${VERSION}-py3-none-any.whl"
 APP_DIR="${RBHCODE_HOME:-$HOME/.local/share/rbhcode}"
-VENV="$APP_DIR/venv"
+VENV="$APP_DIR/versions/$VERSION"
+CURRENT="$APP_DIR/current"
 BIN_DIR="$HOME/.local/bin"
 WEBSITE="https://rarebytehub.com"
 PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
@@ -91,6 +93,42 @@ safe_app_dir() {
   esac
 }
 
+valid_version() {
+  printf '%s' "$VERSION" | grep -Eq '^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$'
+}
+
+download() {
+  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 15 -o "$2" "$1"
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  else
+    return 1
+  fi
+}
+
+fetch_wheel() {
+  WORK="$(mktemp -d "${TMPDIR:-/tmp}/rbhcode.XXXXXX")" ||
+    die "Could not create a temporary folder."
+  trap 'rm -rf "$WORK"' EXIT
+  trap 'exit 1' HUP INT TERM
+
+  download "$BASE_URL/SHA256SUMS" "$WORK/SHA256SUMS" ||
+    die "Could not download the checksum file. Check your internet connection. If it still fails, version $VERSION may not exist."
+  download "$BASE_URL/$WHEEL" "$WORK/$WHEEL" ||
+    die "Could not download RBH Code $VERSION. Check your internet connection and try again."
+
+  expected="$(awk -v name="$WHEEL" '{ n = $2; sub(/^\*/, "", n); if (n == name) { hash = $1; count++ } } END { if (count == 1) print hash }' "$WORK/SHA256SUMS")"
+  actual="$(sha256_of "$WORK/$WHEEL")" ||
+    die "Cannot verify the download. Install sha256sum or shasum and run this again."
+  [ -n "$expected" ] && [ "$expected" = "$actual" ] ||
+    die "The download does not match its checksum, so nothing was installed."
+}
+
 find_python() {
   for py in python3.13 python3.12 python3.11 python3 python; do
     if command -v "$py" >/dev/null 2>&1 &&
@@ -144,6 +182,7 @@ add_to_path() {
 
 install() {
   safe_app_dir
+  valid_version || die "RBHCODE_VERSION must look like 1.2.3 (got '$VERSION')."
   banner "installer $G_SEP v$VERSION"
 
   step "Looking for Python 3.11 or newer"
@@ -151,8 +190,13 @@ install() {
     die "Python 3.11 or newer is required. Install it from https://www.python.org/downloads/ and run this again."
   good "Found $("$PYTHON" --version 2>&1)"
 
+  step "Downloading RBH Code $VERSION"
+  fetch_wheel
+  good "Download verified"
+
   step "Creating a private environment"
   info "$VENV"
+  mkdir -p "$APP_DIR/versions"
   "$PYTHON" -m venv --clear "$VENV" ||
     die "Could not create the environment. On Debian or Ubuntu, run: sudo apt install python3-venv"
   good "Environment is ready"
@@ -161,13 +205,16 @@ install() {
   info "This can take a minute..."
   "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade pip ||
     die "Could not update pip. Check your internet connection and try again."
-  "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check --upgrade "$SRC" ||
-    die "Install failed. Check your internet connection. If it still fails, version $VERSION may not exist."
+  "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check "$WORK/$WHEEL" ||
+    die "Install failed. Check your internet connection and try again."
   good "RBH Code is installed"
 
   step "Adding the rbhcode command"
+  printf 'managed\n' > "$APP_DIR/.managed"
+  ln -sfn "versions/$VERSION" "$CURRENT"
+  rm -rf "$APP_DIR/venv"
   mkdir -p "$BIN_DIR"
-  ln -sf "$VENV/bin/rbhcode" "$BIN_DIR/rbhcode"
+  ln -sf "$CURRENT/bin/rbhcode" "$BIN_DIR/rbhcode"
   PATH_CHANGED=0
   add_to_path
   good "Command is ready: $BIN_DIR/rbhcode"

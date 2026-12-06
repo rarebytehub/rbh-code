@@ -12,7 +12,7 @@ from textual.screen import ModalScreen
 from textual.widgets import RadioButton, Static
 
 from rbhcode.palette import icons
-from rbhcode.tui.theme import C
+from rbhcode.palette import C
 from rbhcode.tui.widgets import ActionStatic
 
 STATUS_KINDS = ("info", "ok", "warn", "error")

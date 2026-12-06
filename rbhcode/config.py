@@ -21,6 +21,7 @@ PROVIDER_API_TYPES = ("openai", "anthropic", "gemini")
 ADHOC_PROVIDER = "custom"
 WEB_SEARCH_PROVIDERS = ("auto", "duckduckgo", "brave", "tavily", "searxng")
 NATIVE_WEB_SEARCH_MODES = ("auto", "on", "off")
+UPDATE_MODES = ("install", "notify", "off")
 
 
 class ConfigError(Exception):
@@ -139,6 +140,7 @@ _FIELD_TYPES: dict[str, tuple[type, ...]] = {
     "ask_user": (bool,),
     "max_questions": (int,),
     "expose_api_keys": (bool,),
+    "auto_update": (str,),
 }
 
 RETIRED_KEYS = {
@@ -461,6 +463,7 @@ class Config:
     ask_user: bool = True
     max_questions: int = 3
     expose_api_keys: bool = False
+    auto_update: str = "install"
     providers: dict[str, ProviderConfig] = field(default_factory=dict)
     mcp_servers: dict[str, MCPServerConfig] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -670,6 +673,8 @@ def load_config(workspace: Path, overrides: dict[str, Any] | None = None) -> Con
         raise ConfigError(
             f"Invalid native_web_search '{cfg.native_web_search}'; use one of {NATIVE_WEB_SEARCH_MODES}"
         )
+    if cfg.auto_update not in UPDATE_MODES:
+        raise ConfigError(f"Invalid auto_update '{cfg.auto_update}'; use one of {UPDATE_MODES}")
     if cfg.searxng_url:
         parsed = urlparse(cfg.searxng_url)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:

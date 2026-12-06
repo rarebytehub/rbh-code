@@ -26,10 +26,11 @@ from rbhcode.attachments import Attachment, has_note, history_attachments, visib
 from rbhcode.commands import EXIT, PROMPTS, CommandHandler, skill_commands
 from rbhcode.config import MODE_CYCLE, PERMISSION_MODES, data_dir
 from rbhcode.models.base import Message
-from rbhcode.palette import stream_label
+from rbhcode.palette import MODE_STYLES, PROMPT, SEP, SPINNER, C, stream_label
 from rbhcode.reasoning import effort_display
 from rbhcode.permissions import ApprovalRequest, Decision
 from rbhcode.tools.base import Question
+from rbhcode.updater import Outcome, start_background
 from rbhcode.session import (
     SessionStore, attach_notices, count_all_sessions, foreign_chat_note, list_all_sessions, split_key, stamp_turn,
 )
@@ -61,11 +62,6 @@ from rbhcode.tui.screens import (
 from rbhcode.tui.theme import DEFAULT_THEME, THEME_NAMES, THEMES, resolve_theme
 from rbhcode.tui.widgets import (
     GROUP_PREFIX,
-    MODE_STYLES,
-    PROMPT,
-    SEP,
-    SPINNER,
-    C,
     PendingLine,
     THINK_IDLE_GAP,
     ThinkingBlock,
@@ -447,9 +443,13 @@ class RBHCodeApp(App[None]):
         if self._skipped_attachments:
             self.notify("Only images can be attached in the terminal; the other -a files were skipped.",
                         severity="warning", timeout=6)
+        start_background(self.agent.config.auto_update, self._update_ready)
         if self.initial_prompt:
             self.dispatch(self.initial_prompt, attachments=list(self.prompt.attachments))
             self.prompt.clear_attachments()
+
+    def _update_ready(self, outcome: Outcome) -> None:
+        self.call_from_thread(self.notify, outcome.message(), timeout=10)
 
     def _apply_responsive_layout(self, width: int | None = None) -> None:
         if self._sidebar_pinned is None:
@@ -486,7 +486,7 @@ class RBHCodeApp(App[None]):
             folder=short_path(agent.config.workspace),
             used=agent.context_used(),
             estimated=agent.context_estimated(),
-            window=agent.known_context_window(),
+            window=agent.context_window(),
             todos=list(agent.ctx.todos),
         )
         composer = self.query_one("#composer")
@@ -607,7 +607,7 @@ class RBHCodeApp(App[None]):
         effort = effort_display(self.agent.provider.effort_info())
         if effort:
             part(effort, C.SECONDARY, "app.change_effort")
-        used, window = self.agent.context_used(), self.agent.known_context_window()
+        used, window = self.agent.context_used(), self.agent.context_window()
         if not sidebar and used is not None and window:
             pct = round(100 * used / window)
             part(f"{'~' if self.agent.context_estimated() else ''}{pct}% context", C.ERROR if pct > 80 else C.WARNING if pct >= 50 else C.DIM, "app.change_context")

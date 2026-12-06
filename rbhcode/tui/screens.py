@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Callable
 from urllib.parse import urlparse
 
 from rich.cells import cell_len
@@ -45,7 +45,7 @@ from rbhcode.tui.imageview import (
     terminal_image_class,
     thumbnail_cells,
 )
-from rbhcode.tui.theme import MODE_HELP, MODE_STYLES, C
+from rbhcode.palette import MODE_HELP, MODE_STYLES, C
 from rbhcode.tui.widgets import ClipboardInput, HintBar, attachment_color, clip, code, key_hints, short_path, tool_label
 
 ApprovalResult = tuple[Decision, "str | None"]
@@ -1093,9 +1093,6 @@ class FilePicker(DirectoryTree):
             return path.is_dir() or path.suffix.lower() in IMAGE_EXTENSIONS
         except OSError:
             return False
-
-    def filter_paths(self, paths: Iterable[Path]) -> Iterable[Path]:
-        return [p for p in paths if self.shown(p)]
 
 
 def folder_summary(path: Path) -> str:

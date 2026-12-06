@@ -33,6 +33,15 @@ MAX_WS_MESSAGE = 1024 * 1024
 MAX_PENDING_UPLOADS = 64
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1"}
 
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+}
+
 LOCKED_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RBH Code</title><link rel="stylesheet" href="/theme.css"><link rel="icon" href="/static/icon.svg">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);
@@ -124,12 +133,8 @@ def create_app(runtime: Runtime, token: str, *, port: int, allow_hosts: set[str]
                                                                        request.headers.get("host")):
                 return JSONResponse({"error": "Cross-origin request refused."}, status_code=403)
         response = await call_next(request)
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
         response.headers.setdefault("Content-Security-Policy", content_security_policy(request.headers.get("host")))
         if path in ("/", "/index.html") or path.startswith("/api/"):
             response.headers.setdefault("Cache-Control", "no-store")

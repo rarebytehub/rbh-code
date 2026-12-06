@@ -192,15 +192,16 @@ class Agent:
         self.ctx.read_state.clear()
         self.ctx.todos.clear()
         self.loop.reset()
-        self._last_context_tokens = 0
-        self._reported_context = None
-        self._anchor_tokens, self._anchor_reply = None, None
+        self._clear_context_state()
         self.refresh_system_prompt()
 
-    def restore_context(self) -> None:
+    def _clear_context_state(self) -> None:
         self._last_context_tokens = 0
         self._reported_context, self._reported_for = None, None
         self._anchor_tokens, self._anchor_reply = None, None
+
+    def restore_context(self) -> None:
+        self._clear_context_state()
         for msg in reversed(self.messages):
             if msg.role == "assistant" and msg.context_tokens:
                 if msg.context_source == self.provider.id:
@@ -536,7 +537,7 @@ class Agent:
         if kind == "context":
             facts = []
             if exact and event.usage.context_tokens:
-                window = self.known_context_window()
+                window = self.context_window()
                 facts.append(f"{event.usage.context_tokens} tokens used" + (f" of {window}" if window else ""))
             if self.server_context:
                 facts.append(f"the server runs this model with a {self.server_context}-token context")
@@ -771,9 +772,9 @@ class Agent:
             )
         if self._edited and self._tests_available():
             files = ", ".join(self._edited[:5]) + (" ..." if len(self._edited) > 5 else "")
-            if self._verify in ("stale", "failed") and self._verify in self._gate_told:
-                pass
-            elif self._verify == "stale":
+            if self._verify in self._gate_told:
+                return problems
+            if self._verify == "stale":
                 problems.append(
                     f"You changed files ({files}) but have not run any tests or commands since. Verify the "
                     "change now with run_tests (or a relevant run_command). If verification is impossible, "
@@ -858,9 +859,6 @@ class Agent:
             return self._reported_context
         return self.estimate_tokens()
 
-    def known_context_window(self) -> int:
-        return self.context_window()
-
     def exact_usage(self) -> Usage | None:
         return None if self.usage.estimated else self.usage
 
@@ -899,8 +897,6 @@ class Agent:
         if continuing:
             content += "\n\nContinue the current task from where you left off."
         self.messages = [Message("user", content)]
-        self._last_context_tokens = 0
-        self._reported_context = None
-        self._anchor_tokens, self._anchor_reply = None, None
+        self._clear_context_state()
         self.ctx.read_state.clear()
         return True

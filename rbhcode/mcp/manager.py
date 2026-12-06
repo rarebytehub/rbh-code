@@ -145,7 +145,6 @@ class MCPManager:
         client: MCPClient | None = None
         stale_client: MCPClient | None = None
         changed = False
-        cleared = False
         try:
             candidate = MCPClient(self._factory(state.config), state.name, roots=[self.workspace])
             candidate.on_list_changed = lambda kind, g=generation: self._list_changed(state, kind, g)
@@ -166,7 +165,6 @@ class MCPManager:
                 with self._lock:
                     if state._connecting is client:
                         state._connecting = None
-                    cleared = True
                     with client._lock:
                         closed_reason = client.closed_reason
                     if self.closed or state.generation != generation:
@@ -204,7 +202,6 @@ class MCPManager:
             with self._lock:
                 if state._connecting is client:
                     state._connecting = None
-                cleared = True
                 if state.generation == generation:
                     if not self.closed:
                         state.status = "failed"
@@ -214,10 +211,9 @@ class MCPManager:
                         changed = True
                     state.done.set()
         finally:
-            if client is not None and not cleared:
-                with self._lock:
-                    if state._connecting is client:
-                        state._connecting = None
+            with self._lock:
+                if state._connecting is client:
+                    state._connecting = None
         if stale_client is not None:
             try:
                 stale_client.close()
@@ -404,10 +400,6 @@ class MCPManager:
         if any(s.status == "ready" and s.can("resources") for s in self.servers.values()):
             tools += [ListResourcesTool(self), ReadResourceTool(self)]
         return tools
-
-    def build_tools(self) -> list[Tool]:
-        with self._lock:
-            return self._build_tools_locked()
 
     def sync(self, registry: "ToolRegistry") -> bool:
         with self._sync_lock:

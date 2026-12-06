@@ -171,7 +171,7 @@ class Runtime:
                 [{"content": t.content, "status": t.status} for t in agent.ctx.todos],
                 {
                     "used": agent.context_used(),
-                    "window": agent.known_context_window(),
+                    "window": agent.context_window(),
                     "estimated": agent.context_estimated(),
                 },
                 agent.exact_usage(),
@@ -189,7 +189,7 @@ class Runtime:
             model_id = provider.id
             reasoning = provider.effort_info()
             busy = self.busy
-            frozen = getattr(self, "_chat_switch_snapshot", None)
+            frozen = self._chat_switch_snapshot
             if frozen is not None:
                 sess_id, sess_title, msgs, todos, context, usage = frozen
                 messages = list(msgs) if include_messages else None
@@ -199,7 +199,7 @@ class Runtime:
                 todos = [{"content": t.content, "status": t.status} for t in agent.ctx.todos]
                 context = {
                     "used": agent.context_used(),
-                    "window": agent.known_context_window(),
+                    "window": agent.context_window(),
                     "estimated": agent.context_estimated(),
                 }
                 usage = agent.exact_usage()
@@ -257,8 +257,7 @@ class Runtime:
         if manager is None:
             statuses = ["not started"] * len(configured)
         else:
-            lock = getattr(manager, "_lock", None) or nullcontext()
-            with lock:
+            with manager._lock:
                 statuses = [manager.servers[n].status if n in manager.servers else "not started" for n in configured]
         return {"total": len(statuses), "ready": statuses.count("ready"), "failed": statuses.count("failed"),
                 "starting": statuses.count("starting")}
@@ -270,8 +269,7 @@ class Runtime:
 
         manager = self.agent.mcp
         servers = []
-        lock = getattr(manager, "_lock", None) or nullcontext()
-        with lock:
+        with manager._lock if manager is not None else nullcontext():
             for name, cfg in self.agent.config.mcp_servers.items():
                 state = manager.servers.get(name) if manager else None
                 client = state.client if state is not None and state.status == "ready" else None
@@ -379,11 +377,9 @@ class Runtime:
         except Exception as e:
             self.bridge.error(f"{type(e).__name__}: {e}")
         finally:
-            tid = threading.get_ident()
             with self._lock:
                 self.busy = False
-                self._idle_ops += 1
-                self._op_owner = tid
+                self._begin_op()
                 for pending in self._approvals.values():
                     pending.event.set()
                 self._approvals.clear()
@@ -401,17 +397,10 @@ class Runtime:
                 if text.startswith("/") and text[1:].split(" ", 1)[0].lower() == "new":
                     self.broadcast_snapshot()
             finally:
-                outermost = False
                 with self._lock:
-                    self._idle_ops -= 1
-                    if self._idle_ops == 0:
-                        self._op_owner = None
-                        outermost = True
+                    outermost = self._end_op()
                 if outermost:
-                    with self._provider_lock:
-                        has_pending = bool(self._pending_provider_refresh)
-                    if has_pending:
-                        self._drain_pending_provider_refresh()
+                    self._drain_pending_provider_refresh()
 
     def cancel(self) -> None:
         self._stopped = True
@@ -484,38 +473,42 @@ class Runtime:
         return True
 
 
+    def _begin_op(self) -> None:
+        self._idle_ops += 1
+        self._op_owner = threading.get_ident()
+
+    def _end_op(self) -> bool:
+        self._idle_ops -= 1
+        if self._idle_ops:
+            return False
+        self._op_owner = None
+        return True
+
+    def _op_blocked(self) -> bool:
+        return self._idle_ops > 0 and self._op_owner != threading.get_ident()
+
     @contextmanager
     def _idle_op(self, what: str) -> Iterator[None]:
-        tid = threading.get_ident()
         with self._lock:
             if self.busy:
                 raise Busy(f"Wait for the agent to finish (or stop it) before {what}.")
-            if self._idle_ops > 0 and self._op_owner != tid:
+            if self._op_blocked():
                 raise Busy(f"Wait for the current operation to finish before {what}.")
-            self._idle_ops += 1
-            self._op_owner = tid
+            self._begin_op()
         try:
             yield
         finally:
-            outermost = False
             with self._lock:
-                self._idle_ops -= 1
-                if self._idle_ops == 0:
-                    self._op_owner = None
-                    outermost = True
+                outermost = self._end_op()
             if outermost:
                 self._drain_pending_provider_refresh()
 
     @contextmanager
     def _try_idle_op(self) -> Iterator[bool]:
-        tid = threading.get_ident()
         with self._lock:
-            if self.busy or (self._idle_ops > 0 and self._op_owner != tid):
-                acquired = False
-            else:
-                self._idle_ops += 1
-                self._op_owner = tid
-                acquired = True
+            acquired = not self.busy and not self._op_blocked()
+            if acquired:
+                self._begin_op()
         if not acquired:
             yield False
             return
@@ -523,9 +516,31 @@ class Runtime:
             yield True
         finally:
             with self._lock:
-                self._idle_ops -= 1
-                if self._idle_ops == 0:
-                    self._op_owner = None
+                self._end_op()
+
+    @contextmanager
+    def _chat_op(self, key: tuple[str, str], marks: set[tuple[str, str]],
+                 conflicts: tuple[tuple[set[tuple[str, str]], str], ...], waiting: str) -> Iterator[None]:
+        with self._lock:
+            if self._is_current(key[1], key[0]) and self.busy:
+                raise Busy("This chat is running. Stop it first.")
+            for taken, message in conflicts:
+                if key in taken:
+                    raise Busy(message)
+            entered = not self.busy
+            if entered:
+                if self._op_blocked():
+                    raise Busy(waiting)
+                self._begin_op()
+            marks.add(key)
+        try:
+            yield
+        finally:
+            with self._lock:
+                marks.discard(key)
+                outermost = entered and self._end_op()
+            if outermost:
+                self._drain_pending_provider_refresh()
 
     def set_mode(self, mode: str) -> None:
         if mode not in PERMISSION_MODES:
@@ -747,42 +762,16 @@ class Runtime:
         if not clean:
             raise BadRequest("The chat could not be renamed.")
         ws = self._workspace_arg(workspace)
-        key = (ws, session_id)
-        tid = threading.get_ident()
-        entered_idle_op = False
-        with self._lock:
-            current = self._is_current(session_id, ws)
-            if current and self.busy:
-                raise Busy("This chat is running. Stop it first.")
-            if key in self._deleting:
-                raise Busy("This chat is being deleted.")
-            if key in self._renaming:
-                raise Busy("This chat is already being renamed.")
-            if not self.busy:
-                if self._idle_ops > 0 and self._op_owner != tid:
-                    raise Busy("Wait for the current operation to finish before renaming a chat.")
-                self._idle_ops += 1
-                self._op_owner = tid
-                entered_idle_op = True
-            self._renaming.add(key)
-        try:
+        conflicts = ((self._deleting, "This chat is being deleted."),
+                     (self._renaming, "This chat is already being renamed."))
+        with self._chat_op((ws, session_id), self._renaming, conflicts,
+                           "Wait for the current operation to finish before renaming a chat."):
             db_ok = rename_chat_in(ws, session_id, clean)
             with self._lock:
                 current = self._is_current(session_id, ws)
                 if current:
                     self.session.title = clean
             ok = db_ok or current
-        finally:
-            outermost = False
-            with self._lock:
-                self._renaming.discard(key)
-                if entered_idle_op:
-                    self._idle_ops -= 1
-                    if self._idle_ops == 0:
-                        self._op_owner = None
-                        outermost = True
-            if outermost:
-                self._drain_pending_provider_refresh()
         if not ok:
             raise BadRequest("The chat could not be renamed.")
         self.broadcast_state()
@@ -790,28 +779,11 @@ class Runtime:
 
     def delete_chat(self, session_id: str, workspace: str | None = None) -> None:
         ws = self._workspace_arg(workspace)
-        key = (ws, session_id)
-        tid = threading.get_ident()
-        entered_idle_op = False
-        with self._lock:
-            current = self._is_current(session_id, ws)
-            if current and self.busy:
-                raise Busy("This chat is running. Stop it first.")
-            if key in self._deleting:
-                raise Busy("This chat is already being deleted.")
-            if key in self._renaming:
-                raise Busy("Wait for this chat to finish renaming before deleting it.")
-            if not self.busy:
-                if self._idle_ops > 0 and self._op_owner != tid:
-                    raise Busy("Wait for the current operation to finish before deleting a chat.")
-                self._idle_ops += 1
-                self._op_owner = tid
-                entered_idle_op = True
-            self._deleting.add(key)
-        try:
-            if entered_idle_op:
-                current = self._is_current(session_id, ws)
-            if not current:
+        conflicts = ((self._deleting, "This chat is already being deleted."),
+                     (self._renaming, "Wait for this chat to finish renaming before deleting it."))
+        with self._chat_op((ws, session_id), self._deleting, conflicts,
+                           "Wait for the current operation to finish before deleting a chat."):
+            if not self._is_current(session_id, ws):
                 if not delete_chat_in(ws, session_id):
                     raise BadRequest("That chat no longer exists.")
                 self.emit({"type": "chats_changed"})
@@ -821,17 +793,6 @@ class Runtime:
             with self._switching_chat():
                 self.session.new()
                 self._show_chat(None)
-        finally:
-            outermost = False
-            with self._lock:
-                self._deleting.discard(key)
-                if entered_idle_op:
-                    self._idle_ops -= 1
-                    if self._idle_ops == 0:
-                        self._op_owner = None
-                        outermost = True
-            if outermost:
-                self._drain_pending_provider_refresh()
 
     def clear_chats(self) -> int:
         with self._idle_op("clearing chats"):
@@ -1142,7 +1103,7 @@ class Runtime:
         with self._provider_ref_lock:
             provider = agent.provider
             configured = provider.config.context_window or agent.config.context_window
-            window = agent.known_context_window()
+            window = agent.context_window()
             used = agent.context_used()
             estimated = agent.context_estimated()
             provider_id = provider.id

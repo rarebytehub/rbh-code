@@ -16,6 +16,7 @@ from rbhcode.models import ProviderError
 from rbhcode.palette import LOGO, SEP, C
 from rbhcode.session import SessionStore
 from rbhcode.ui import TerminalUI
+from rbhcode.updater import start_background
 
 DEFAULT_PORT = 8765
 MIN_TOKEN_LENGTH = 24
@@ -128,6 +129,8 @@ def run_web(argv: list[str]) -> int:
         console.print(f"  [bold {C.WARNING}]▲ Listening on {host}: other machines can reach this server over plain HTTP. "
                       f"Keep the token secret and prefer an SSH tunnel.[/]")
     console.print(f"  [{C.DIM}]Ctrl+C stops the server.[/]\n")
+
+    start_background(config.auto_update, lambda outcome: console.print(f"[{C.DIM}]{outcome.message()}[/]"))
 
     if not web.no_open:
         try:
