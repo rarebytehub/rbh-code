@@ -42,7 +42,9 @@ The installer script does not run in PowerShell or CMD. Use WSL and follow the s
 pipx install https://github.com/rarebytehub/rbh-code/archive/refs/tags/v0.1.0.tar.gz
 ```
 
-### Manual install
+### Install from source
+
+For developers, or if you prefer not to use the installer. Needs Python 3.11 or newer and git.
 
 Use a virtual environment. You must activate it every time you open a new terminal before running `rbhcode`.
 
@@ -53,6 +55,8 @@ python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install .
 ```
+
+This install does not update automatically. To update, run `git pull`, then `pip install .` again inside the activated virtual environment.
 
 ## Quick start
 
