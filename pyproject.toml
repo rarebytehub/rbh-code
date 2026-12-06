@@ -21,7 +21,7 @@ dependencies = [
     "textual-image>=0.8",
     "ddgs>=9",
     "fastapi>=0.110",
-    "uvicorn>=0.29",
+    "uvicorn[standard]>=0.29",
 ]
 
 [project.optional-dependencies]
