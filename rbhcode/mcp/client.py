@@ -27,14 +27,19 @@ class _Pending:
         self.event = threading.Event()
         self.result: Any = None
         self.error: MCPError | None = None
+        self._lock = threading.Lock()
 
     def resolve(self, result: Any) -> None:
-        self.result = result
-        self.event.set()
+        with self._lock:
+            if not self.event.is_set():
+                self.result = result
+                self.event.set()
 
     def fail(self, error: MCPError) -> None:
-        self.error = error
-        self.event.set()
+        with self._lock:
+            if not self.event.is_set():
+                self.error = error
+                self.event.set()
 
 
 class MCPClient:
@@ -97,11 +102,11 @@ class MCPClient:
 
     def request(self, method: str, params: dict[str, Any] | None = None, *, timeout: float = 60.0,
                 cancel: threading.Event | None = None) -> Any:
-        if self.closed_reason is not None:
-            raise MCPError(f"not connected ({self.closed_reason})")
-        request_id = next(self._ids)
         pending = _Pending()
         with self._lock:
+            if self.closed_reason is not None:
+                raise MCPError(f"not connected ({self.closed_reason})")
+            request_id = next(self._ids)
             self._pending[request_id] = pending
         message: dict[str, Any] = {"jsonrpc": "2.0", "id": request_id, "method": method}
         if params is not None:
@@ -138,6 +143,9 @@ class MCPClient:
             pass
 
     def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        with self._lock:
+            if self.closed_reason is not None:
+                raise MCPError(f"not connected ({self.closed_reason})")
         message: dict[str, Any] = {"jsonrpc": "2.0", "method": method}
         if params is not None:
             message["params"] = params
@@ -156,7 +164,7 @@ class MCPClient:
         if "id" not in message:
             return
         with self._lock:
-            pending = self._pending.get(message["id"])
+            pending = self._pending.pop(message["id"], None)
         if pending is None:
             return
         error = message.get("error")

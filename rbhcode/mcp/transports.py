@@ -30,6 +30,8 @@ class Transport(ABC):
         self.protocol_version: str | None = None
         self.closed = False
         self._close_reported = False
+        self._report_lock = threading.Lock()
+        self._close_lock = threading.Lock()
 
     @abstractmethod
     def start(self) -> None: ...
@@ -53,9 +55,11 @@ class Transport(ABC):
                     pass
 
     def _report_close(self, reason: str) -> None:
-        if not self._close_reported:
+        with self._report_lock:
+            if self._close_reported:
+                return
             self._close_reported = True
-            self.on_close(reason)
+        self.on_close(reason)
 
 
 class StdioTransport(Transport):
@@ -66,6 +70,8 @@ class StdioTransport(Transport):
         self.proc: subprocess.Popen[bytes] | None = None
         self._write_lock = threading.Lock()
         self._stderr = ""
+        self._out_thread: threading.Thread | None = None
+        self._err_thread: threading.Thread | None = None
 
     def start(self) -> None:
         cfg = self.config
@@ -77,30 +83,64 @@ class StdioTransport(Transport):
             cwd = self.workspace / cwd
         extra: dict[str, Any] = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt"
                                  else {"start_new_session": True})
+        with self._close_lock:
+            if self.closed:
+                raise TransportError("the connection is closed")
         try:
-            self.proc = subprocess.Popen(
+            proc = subprocess.Popen(
                 [exe, *(expand_env(a) for a in cfg.args)], cwd=cwd, env=env,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **extra,
             )
         except OSError as e:
             raise TransportError(f"could not start '{command}': {e}") from e
-        threading.Thread(target=self._read, daemon=True, name=f"mcp-{cfg.name}-out").start()
-        threading.Thread(target=self._read_stderr, daemon=True, name=f"mcp-{cfg.name}-err").start()
+        out_thread = threading.Thread(target=self._read, daemon=True, name=f"mcp-{cfg.name}-out")
+        err_thread = threading.Thread(target=self._read_stderr, daemon=True, name=f"mcp-{cfg.name}-err")
+        with self._close_lock:
+            if self.closed:
+                aborted = True
+            else:
+                self.proc = proc
+                self._out_thread = out_thread
+                self._err_thread = err_thread
+                out_thread.start()
+                err_thread.start()
+                aborted = False
+        if aborted:
+            try:
+                if proc.stdin:
+                    proc.stdin.close()
+            except (OSError, ValueError):
+                pass
+            self._stop_proc(proc)
+            for s in (proc.stdout, proc.stderr):
+                if s:
+                    try:
+                        s.close()
+                    except (OSError, ValueError):
+                        pass
+            raise TransportError("the connection is closed")
 
     def _read(self) -> None:
         assert self.proc is not None and self.proc.stdout is not None
+        stdout = self.proc.stdout
         try:
-            for raw in self.proc.stdout:
-                line = raw.strip()
-                if not line:
-                    continue
-                try:
-                    payload = json.loads(line)
-                except ValueError:
-                    continue
-                self._dispatch(payload)
-        except (OSError, ValueError):
-            pass
+            try:
+                for raw in stdout:
+                    line = raw.strip()
+                    if not line:
+                        continue
+                    try:
+                        payload = json.loads(line)
+                    except ValueError:
+                        continue
+                    self._dispatch(payload)
+            except (OSError, ValueError):
+                pass
+        finally:
+            try:
+                stdout.close()
+            except OSError:
+                pass
         if not self.closed:
             code = self.proc.poll()
             if code is None:
@@ -114,11 +154,17 @@ class StdioTransport(Transport):
 
     def _read_stderr(self) -> None:
         assert self.proc is not None and self.proc.stderr is not None
+        stderr = self.proc.stderr
         try:
-            for raw in self.proc.stderr:
+            for raw in stderr:
                 self._stderr = (self._stderr + raw.decode("utf-8", errors="replace"))[-STDERR_TAIL:]
         except (OSError, ValueError):
             pass
+        finally:
+            try:
+                stderr.close()
+            except OSError:
+                pass
 
     def stderr_tail(self, lines: int = 6) -> str:
         return " | ".join(ln.strip() for ln in self._stderr.strip().splitlines()[-lines:] if ln.strip())
@@ -134,20 +180,52 @@ class StdioTransport(Transport):
             except (OSError, ValueError) as e:
                 raise TransportError(f"the server process is gone ({e})") from e
 
-    def close(self) -> None:
-        self.closed = True
-        if self.proc is None:
-            return
+    @staticmethod
+    def _stop_proc(proc: subprocess.Popen[bytes]) -> None:
         try:
-            if self.proc.stdin:
-                self.proc.stdin.close()
-        except OSError:
-            pass
-        try:
-            self.proc.wait(1.0)
+            proc.wait(1.0)
         except subprocess.TimeoutExpired:
             pass
-        stop_process(self.proc, grace=2.0)
+        stop_process(proc, grace=2.0)
+
+    def close(self) -> None:
+        with self._close_lock:
+            if self.closed:
+                return
+            self.closed = True
+            proc = self.proc
+            out_thread = self._out_thread
+            err_thread = self._err_thread
+        if proc is None:
+            return
+        try:
+            if proc.stdin:
+                proc.stdin.close()
+        except (OSError, ValueError):
+            pass
+        if threading.current_thread() is out_thread:
+            threading.Thread(
+                target=self._stop_proc,
+                args=(proc,),
+                daemon=True,
+                name=f"mcp-{self.config.name}-stop",
+            ).start()
+            return
+        self._stop_proc(proc)
+        if out_thread is not None:
+            out_thread.join(0.2)
+        elif proc.stdout:
+            try:
+                proc.stdout.close()
+            except (OSError, ValueError):
+                pass
+        if err_thread is not None:
+            err_thread.join(0.2)
+        elif proc.stderr:
+            try:
+                proc.stderr.close()
+            except (OSError, ValueError):
+                pass
 
 
 def iter_sse(lines: Iterable[str]) -> Iterator[tuple[str, str]]:
@@ -200,6 +278,7 @@ class HTTPTransport(Transport):
         self.url = expand_env(config.url or "")
         self.client = _http_client(config, client)
         self.session_id: str | None = None
+        self._stop = threading.Event()
 
     def _headers(self, accept: str) -> dict[str, str]:
         headers = {"Accept": accept, **{k: expand_env(v) for k, v in self.config.headers.items()}}
@@ -215,62 +294,86 @@ class HTTPTransport(Transport):
     def send(self, message: dict[str, Any]) -> None:
         if self.closed:
             raise TransportError("the connection is closed")
+        session_ended = False
         try:
             with self.client.stream("POST", self.url, json=message,
                                     headers=self._headers("application/json, text/event-stream")) as r:
                 if sid := r.headers.get("mcp-session-id"):
                     self.session_id = sid
                 if r.status_code == 404 and self.session_id and message.get("method") != "initialize":
-                    self._report_close("the server ended the session (HTTP 404); use /mcp reconnect")
-                    raise TransportError("the server ended the session")
-                if r.status_code >= 400:
+                    self.session_id = None
+                    session_ended = True
+                elif r.status_code >= 400:
                     raise _http_error(r)
-                kind = r.headers.get("content-type", "")
-                if r.status_code == 202 or "id" not in message:
-                    r.read()
-                elif "text/event-stream" in kind:
-                    for _event, data in iter_sse(r.iter_lines()):
-                        if data.strip():
-                            self._dispatch(json.loads(data))
-                elif "json" in kind:
-                    body = r.read()
-                    if body.strip():
-                        self._dispatch(json.loads(body))
+                else:
+                    kind = r.headers.get("content-type", "")
+                    if r.status_code == 202 or "id" not in message:
+                        r.read()
+                    elif "text/event-stream" in kind:
+                        for _event, data in iter_sse(r.iter_lines()):
+                            if self.closed:
+                                break
+                            if data.strip():
+                                self._dispatch(json.loads(data))
+                    elif "json" in kind:
+                        body = r.read()
+                        if body.strip():
+                            self._dispatch(json.loads(body))
         except httpx.HTTPError as e:
             raise TransportError(f"cannot reach {self.url}: {e}") from e
         except ValueError as e:
             raise TransportError(f"the server sent something that is not JSON ({e})") from e
+        except RuntimeError as e:
+            if self.closed:
+                raise TransportError("the connection is closed") from e
+            raise
+        if session_ended:
+            self._report_close("the server ended the session (HTTP 404); use /mcp reconnect")
+            raise TransportError("the server ended the session")
 
     def listen(self) -> None:
+        if self.closed:
+            return
         threading.Thread(target=self._listen, daemon=True, name=f"mcp-{self.config.name}-get").start()
 
     def _listen(self) -> None:
         failures = 0
-        while not self.closed and failures < 3:
+        while not self.closed and not self._stop.is_set() and failures < 3:
             try:
                 with self.client.stream("GET", self.url, headers=self._headers("text/event-stream"),
                                         timeout=httpx.Timeout(None, connect=15)) as r:
                     if r.status_code in (404, 405) or r.status_code >= 400:
                         return
                     for _event, data in iter_sse(r.iter_lines()):
+                        if self.closed or self._stop.is_set():
+                            return
                         if data.strip():
                             self._dispatch(json.loads(data))
                 failures = 0
             except (httpx.HTTPError, ValueError):
                 failures += 1
-            if not self.closed:
-                threading.Event().wait(1.0 + failures)
+            except RuntimeError:
+                return
+            if not self.closed and not self._stop.is_set():
+                self._stop.wait(1.0 + failures)
 
     def close(self) -> None:
-        if self.closed:
-            return
-        self.closed = True
-        if self.session_id:
+        with self._close_lock:
+            if self.closed:
+                return
+            self.closed = True
+            self._stop.set()
+            headers = self._headers("application/json") if self.session_id else None
+            self.session_id = None
+        if headers is not None:
             try:
-                self.client.delete(self.url, headers=self._headers("application/json"), timeout=5)
-            except httpx.HTTPError:
+                self.client.delete(self.url, headers=headers, timeout=5)
+            except (httpx.HTTPError, RuntimeError):
                 pass
-        self.client.close()
+        try:
+            self.client.close()
+        except Exception:
+            pass
 
 
 class SSETransport(Transport):
@@ -295,6 +398,9 @@ class SSETransport(Transport):
             raise TransportError(self._error or f"{self.url} closed the stream")
 
     def _stream(self) -> None:
+        if self.closed:
+            self._ready.set()
+            return
         reason = "the server closed the event stream"
         try:
             with self.client.stream("GET", self.url, headers=self._headers("text/event-stream"),
@@ -302,6 +408,8 @@ class SSETransport(Transport):
                 if r.status_code >= 400:
                     raise _http_error(r)
                 for event, data in iter_sse(r.iter_lines()):
+                    if self.closed:
+                        break
                     if event == "endpoint":
                         endpoint = urljoin(self.url, data.strip())
                         if _origin(endpoint) != _origin(self.url):
@@ -317,6 +425,10 @@ class SSETransport(Transport):
         except (httpx.HTTPError, TransportError) as e:
             reason = str(e) or type(e).__name__
             self._error = f"cannot reach {self.url}: {reason}"
+        except RuntimeError as e:
+            if not self.closed:
+                reason = str(e) or type(e).__name__
+                self._error = f"cannot reach {self.url}: {reason}"
         finally:
             self._ready.set()
             if not self.closed:
@@ -329,12 +441,23 @@ class SSETransport(Transport):
             r = self.client.post(self.endpoint, json=message, headers=self._headers("application/json"))
         except httpx.HTTPError as e:
             raise TransportError(f"cannot reach {self.endpoint}: {e}") from e
+        except RuntimeError as e:
+            if self.closed:
+                raise TransportError("the connection is closed") from e
+            raise
         if r.status_code >= 400:
             raise _http_error(r)
 
     def close(self) -> None:
-        self.closed = True
-        self.client.close()
+        with self._close_lock:
+            if self.closed:
+                return
+            self.closed = True
+            self._ready.set()
+        try:
+            self.client.close()
+        except Exception:
+            pass
 
 
 def make_transport(config: MCPServerConfig, workspace: Path, client: httpx.Client | None = None) -> Transport:
