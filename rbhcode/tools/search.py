@@ -44,7 +44,7 @@ def iter_files(root: Path, boundary: Path | None = None) -> Iterator[Path]:
         dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_DIRS)
         for name in sorted(filenames):
             p = Path(dirpath) / name
-            if _inside(p, fence):
+            if p.is_file() and _inside(p, fence):
                 yield p
 
 
@@ -86,12 +86,22 @@ def glob_to_regex(pattern: str) -> re.Pattern[str]:
         else:
             out.append(re.escape(c))
         i += 1
-    return re.compile("".join(out) + r"\Z")
+    try:
+        return re.compile("".join(out) + r"\Z")
+    except re.error as e:
+        raise ToolError(f"Invalid glob pattern {pattern!r}: {e}") from e
 
 
 def glob_match(rel_path: str, pattern: str) -> bool:
     target = rel_path if "/" in pattern else rel_path.rsplit("/", 1)[-1]
     return glob_to_regex(pattern).match(target) is not None
+
+
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
 
 
 class GlobTool(Tool):
@@ -115,10 +125,11 @@ class GlobTool(Tool):
         if not root.is_dir():
             raise ToolError(f"Not a directory: {args.get('path')}")
         pattern = args["pattern"].removeprefix("./")
+        glob_to_regex(pattern)
         matches = [p for p in iter_files(root, _fence(ctx, root)) if glob_match(p.relative_to(root).as_posix(), pattern)]
         if not matches:
             return "No files found."
-        matches.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+        matches.sort(key=_mtime, reverse=True)
         lines = [ctx.rel(p) for p in matches[: self.MAX_RESULTS]]
         if len(matches) > self.MAX_RESULTS:
             lines.append(f"... ({len(matches) - self.MAX_RESULTS} more; narrow the pattern)")
@@ -149,8 +160,14 @@ class GrepTool(Tool):
             regex = re.compile(args["pattern"], re.IGNORECASE if args.get("ignore_case") else 0)
         except re.error as e:
             raise ToolError(f"Invalid regular expression: {e}")
-        root = ctx.resolve_path(args.get("path") or ".")
         include = args.get("include")
+        if include:
+            glob_to_regex(include)
+        root = ctx.resolve_path(args.get("path") or ".")
+        if not root.exists():
+            raise ToolError(f"Path not found: {args.get('path') or '.'}")
+        if not root.is_file() and not root.is_dir():
+            raise ToolError(f"Not a regular file or directory: {args.get('path') or '.'}")
         limit = min(max(1, args.get("max_results", 100)), 1000)
         files = [root] if root.is_file() else iter_files(root, _fence(ctx, root))
 

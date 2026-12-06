@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import atexit
+import codecs
 import os
 import shutil
 import signal
@@ -44,15 +45,18 @@ def signal_group(proc: subprocess.Popen, sig: int) -> None:
 
 
 def stop_process(proc: subprocess.Popen, grace: float = STOP_GRACE) -> int | None:
-    if proc.poll() is None:
-        signal_group(proc, signal.SIGTERM)
-        try:
-            proc.wait(grace)
-        except subprocess.TimeoutExpired:
-            pass
-    signal_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+    if (code := proc.poll()) is not None:
+        return code
+    signal_group(proc, signal.SIGTERM)
     try:
         return proc.wait(grace)
+    except subprocess.TimeoutExpired:
+        pass
+    if (code := proc.poll()) is not None:
+        return code
+    signal_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+    try:
+        return proc.wait(max(grace, 1.0))
     except subprocess.TimeoutExpired:
         return None
 
@@ -70,10 +74,15 @@ class BackgroundProcess:
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _changed: threading.Condition | None = None
     _eof: bool = False
+    _decoder: codecs.IncrementalDecoder = field(
+        default_factory=lambda: codecs.getincrementaldecoder("utf-8")("replace")
+    )
+    _reader: threading.Thread | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         self._changed = threading.Condition(self._lock)
-        threading.Thread(target=self._pump, daemon=True, name=f"bg-{self.id}").start()
+        self._reader = threading.Thread(target=self._pump, daemon=True, name=f"bg-{self.id}")
+        self._reader.start()
 
     @property
     def pid(self) -> int:
@@ -102,6 +111,10 @@ class BackgroundProcess:
         except (OSError, ValueError):
             pass
         finally:
+            try:
+                stream.close()
+            except (OSError, ValueError):
+                pass
             with self._lock:
                 self._eof = True
                 self._changed.notify_all()
@@ -114,9 +127,12 @@ class BackgroundProcess:
                 end = self._dropped + len(self._buffer)
             start = max(self._read_to, self._dropped)
             lost = start - self._read_to
+            if lost > 0:
+                self._decoder.reset()
             data = bytes(self._buffer[start - self._dropped:])
             self._read_to = end
-        return data.decode("utf-8", errors="replace"), lost
+            text = self._decoder.decode(data, final=self._eof)
+        return text, lost
 
     def wait_output(self, timeout: float) -> None:
         deadline = time.monotonic() + timeout
@@ -185,6 +201,8 @@ class ProcessManager:
             bp.stopped_by_user = True
         stop_process(bp.proc)
         bp.wait_output(1.0)
+        if bp._reader is not None and bp._reader is not threading.current_thread():
+            bp._reader.join(0.2)
         return bp
 
     def close(self) -> None:
@@ -195,12 +213,27 @@ class ProcessManager:
             if bp.running:
                 signal_group(bp.proc, signal.SIGTERM)
         deadline = time.monotonic() + STOP_GRACE
+        need_kill: list[BackgroundProcess] = []
         for bp in procs:
+            if not bp.running:
+                continue
             try:
                 bp.proc.wait(max(0.0, deadline - time.monotonic()))
             except subprocess.TimeoutExpired:
+                need_kill.append(bp)
+        for bp in need_kill:
+            if bp.running:
+                signal_group(bp.proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+        kill_deadline = time.monotonic() + max(STOP_GRACE, 1.0)
+        for bp in need_kill:
+            try:
+                bp.proc.wait(max(0.0, kill_deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
                 pass
-            signal_group(bp.proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+        join_deadline = time.monotonic() + 1.0
+        for bp in procs:
+            if bp._reader is not None and bp._reader is not threading.current_thread():
+                bp._reader.join(max(0.0, join_deadline - time.monotonic()))
 
 
 _MANAGERS: "weakref.WeakSet[ProcessManager]" = weakref.WeakSet()
