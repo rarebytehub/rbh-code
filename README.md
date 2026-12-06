@@ -1,50 +1,72 @@
 # RBH Code
 
-A modular AI coding agent for your terminal, by [Rare Byte Hub](https://rarebytehub.com).
+An AI coding agent for your terminal and browser, by [Rare Byte Hub](https://rarebytehub.com).
 
 It reads your project, edits files, runs commands and tests, and searches the web. You stay in control with permission modes.
 
+![RBH Code in the terminal](docs/terminal.png)
+
 ## Features
 
-- Terminal UI, plus a browser version (`rbhcode web`)
+- Terminal UI and a browser version (`rbhcode web`)
 - Works with Anthropic, OpenAI, Gemini, OpenRouter, DeepSeek, xAI, Mistral, Groq, Ollama, LM Studio, and any OpenAI- or Anthropic-compatible URL
-- Built-in tools: files, search, shell, git, tests, web search and fetch, images
-- MCP servers and skills support
+- Built-in tools: files, search, shell, git, tests, web search, images
+- MCP servers and skills
 - Saved chats you can resume
 - Safe by default: files outside your project are blocked
 
+## Screenshots
+
+**Browser version** (`rbhcode web`)
+
+![RBH Code in the browser](docs/web.png)
+
 ## Install
 
-Needs Python 3.11 or newer.
+Needs Python 3.11 or newer. First, get the code:
 
 ```bash
+git clone https://github.com/rarebytehub/rbh-code.git
+cd rbh-code
+```
+
+**Option 1: pipx (recommended).** Run `rbhcode` from any folder. No need to activate anything.
+
+```bash
+pipx install .
+```
+
+**Option 2: venv.** You must activate it every time you open a new terminal.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install .
 ```
 
 ## Quick start
 
-Set an API key for your provider, then run `rbhcode` inside your project:
+Go to your project folder and run:
 
 ```bash
-export ANTHROPIC_API_KEY="your-key"
 rbhcode
 ```
 
-Other ways to run it:
+More ways to run it:
 
 ```bash
-rbhcode "fix the failing test"      # start with a prompt
-rbhcode -p "explain this repo"      # one prompt, then exit
-rbhcode web                         # open in the browser
-rbhcode -c                          # continue the last chat
-rbhcode provider list               # manage providers
+rbhcode "fix the failing test"   # start with a prompt
+rbhcode -p "explain this repo"   # one prompt, then exit
+rbhcode web                      # open in the browser
+rbhcode -c                       # continue the last chat
+rbhcode provider list            # manage providers
 ```
 
-Use `rbhcode --help` to see all options.
+Run `rbhcode --help` for all options.
 
 ## Permission modes
 
-Pick one with `--mode`:
+Choose one with `--mode`:
 
 | Mode | What it does |
 |---|---|
@@ -61,4 +83,4 @@ A project can also have its own `.rbhcode/config.toml`. For safety, MCP servers 
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Bundled third-party files are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT. See [LICENSE](LICENSE). Third-party files are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
