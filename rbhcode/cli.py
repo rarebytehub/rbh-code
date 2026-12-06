@@ -60,7 +60,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                    help="Resume a saved chat by id (see /chats, or the chats panel with F2 in the TUI)")
     p.add_argument("-a", "--attach", action="append", default=[], metavar="FILE",
                    help="Attach an image or text file to the first message (repeatable)")
-    p.add_argument("--max-steps", type=int, help="Maximum tool-use steps per message")
+    p.add_argument("--max-steps", type=int, help="Maximum tool-use steps per message (0 = unlimited, the default)")
     p.add_argument("--reasoning-effort", choices=effort_choices(),
                    help="How hard the model thinks: auto (model default), none, minimal, low, medium, high, xhigh, max")
     p.add_argument("--no-web", action="store_true", help="Disable the web_search and web_fetch tools")

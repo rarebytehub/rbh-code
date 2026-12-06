@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import itertools
 import queue
 import re
 import threading
@@ -329,7 +330,7 @@ class Agent:
             self.permissions.report_only = False
 
     # Main agent loop. Each step: compact if needed, call the model, run any tool calls, repeat.
-    # It ends when the model replies without tool calls, the user denies an action, the loop detector fires, or max_steps is reached.
+    # It ends when the model replies without tool calls, the user denies an action, the loop detector fires, or max_steps (when not 0) is reached.
     def _run(self, prompt: str, attachments: list[Attachment] | tuple[Attachment, ...] = ()) -> str:
         self.history.begin_turn()
         self.last_error = None
@@ -363,7 +364,8 @@ class Agent:
         recovered = False
         try:
             self._sync_mcp(wait=True)
-            for _ in range(self.config.max_steps):
+            steps = range(self.config.max_steps) if self.config.max_steps else itertools.count()
+            for _ in steps:
                 self._maybe_compact()
                 self._sync_mcp()
                 reply = self._call_model()

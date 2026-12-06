@@ -432,7 +432,7 @@ class Config:
     model: str | None = None
     permission_mode: str = DEFAULT_MODE
     outside_access: str = DEFAULT_OUTSIDE
-    max_steps: int = 50
+    max_steps: int = 0
     max_tokens: int = 32768
     temperature: float | None = None
     reasoning_effort: str = AUTO
@@ -648,8 +648,10 @@ def load_config(workspace: Path, overrides: dict[str, Any] | None = None) -> Con
     if cfg.outside_access not in OUTSIDE_MODES:
         raise ConfigError(f"Invalid outside_access '{cfg.outside_access}'; use one of {OUTSIDE_MODES}")
     cfg.reasoning_effort = validate_effort(cfg.reasoning_effort, "reasoning_effort") or AUTO
-    if cfg.max_steps < 1 or cfg.max_tokens < 1 or cfg.shell_timeout < 1:
-        raise ConfigError("max_steps, max_tokens and shell_timeout must be positive")
+    if cfg.max_steps < 0:
+        raise ConfigError("max_steps must be 0 (unlimited) or positive")
+    if cfg.max_tokens < 1 or cfg.shell_timeout < 1:
+        raise ConfigError("max_tokens and shell_timeout must be positive")
     if cfg.max_output_chars < 0:
         raise ConfigError("max_output_chars must be 0 (no limit) or positive")
     if cfg.max_questions < 0:
