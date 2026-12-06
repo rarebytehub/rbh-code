@@ -83,13 +83,26 @@ def _create_private_file(path: Path) -> None:
             pass
 
 
+def _ready_key(path: Path) -> str:
+    try:
+        return str(path.resolve())
+    except OSError:
+        return str(path)
+
+
+def _db_ready_on_disk(path: Path) -> bool:
+    try:
+        return path.stat().st_size > 0
+    except OSError:
+        return False
+
+
 def _ensure_ready(path: Path) -> None:
-    key = str(path)
-    if key in _ready:
-        return
+    key = _ready_key(path)
     with _ready_lock:
-        if key in _ready:
+        if key in _ready and _db_ready_on_disk(path):
             return
+        _ready.discard(key)
         try:
             _create_private_file(path)
             conn = _open(path)

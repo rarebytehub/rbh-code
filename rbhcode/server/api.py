@@ -433,8 +433,16 @@ def create_app(runtime: Runtime, token: str, *, port: int, allow_hosts: set[str]
         except (json.JSONDecodeError, RuntimeError):
             pass
         finally:
-            task.cancel()
             runtime.detach(client)
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                cur = asyncio.current_task()
+                if not task.cancelled() or (cur is not None and cur.cancelling() > 0):
+                    raise
+            except (WebSocketDisconnect, RuntimeError):
+                pass
 
     app.mount("/static", NoCacheStatic(directory=str(WEB_DIR)), name="static")
     return app
