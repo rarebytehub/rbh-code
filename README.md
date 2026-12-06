@@ -6,7 +6,7 @@ It reads your project, edits files, runs commands and tests, and searches the we
 
 ![RBH Code in the terminal](docs/terminal.png)
 
-## Features
+## Highlights
 
 - Terminal UI and a browser version (`rbhcode web`)
 - Works with Anthropic, OpenAI, Gemini, OpenRouter, DeepSeek, xAI, Mistral, Groq, Ollama, LM Studio, and any OpenAI- or Anthropic-compatible URL
@@ -14,6 +14,7 @@ It reads your project, edits files, runs commands and tests, and searches the we
 - MCP servers and skills
 - Saved chats you can resume
 - Safe by default: files outside your project are blocked
+- And more. Run `rbhcode --help` for all options, or type `/help` inside the app for commands and shortcuts
 
 ## Screenshots
 
@@ -23,22 +24,31 @@ It reads your project, edits files, runs commands and tests, and searches the we
 
 ## Install
 
-Needs Python 3.11 or newer. First, get the code:
+Needs Python 3.11 or newer.
+
+### Linux, macOS and WSL
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rarebytehub/rbh-code/main/install.sh | sh
+```
+
+The installer creates a private environment in `~/.local/share/rbhcode` and adds the `rbhcode` command to `~/.local/bin`. Open a new terminal when it finishes.
+
+### Windows
+
+The installer script does not run in PowerShell or CMD. Use WSL and follow the steps above, or install with pipx (needs pipx installed):
+
+```bash
+pipx install https://github.com/rarebytehub/rbh-code/archive/refs/tags/v0.1.0.tar.gz
+```
+
+### Manual install
+
+Use a virtual environment. You must activate it every time you open a new terminal before running `rbhcode`.
 
 ```bash
 git clone https://github.com/rarebytehub/rbh-code.git
 cd rbh-code
-```
-
-**Option 1: pipx (recommended).** Run `rbhcode` from any folder. No need to activate anything.
-
-```bash
-pipx install .
-```
-
-**Option 2: venv.** You must activate it every time you open a new terminal.
-
-```bash
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install .
