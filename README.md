@@ -26,8 +26,6 @@ It reads your project, edits files, runs commands and tests, and searches the we
 
 ## Install
 
-Needs Python 3.11 or newer.
-
 ### Linux, macOS and WSL
 
 ```bash
@@ -38,11 +36,19 @@ The installer creates a private environment in `~/.local/share/rbhcode` and adds
 
 ### Windows
 
-The installer script does not run in PowerShell or CMD. Use WSL and follow the steps above, or install with pipx (needs pipx installed):
+**Option 1: WSL**
+
+If you do not have WSL, run `wsl --install` in PowerShell and restart. Then open the WSL terminal and follow the Linux, macOS and WSL steps above. Keep your projects inside WSL (for example `~/projects`), not in `/mnt/c`.
+
+**Option 2: pipx**
+
+Needs Python 3.11 or newer and pipx:
 
 ```bash
 pipx install https://github.com/rarebytehub/rbh-code/archive/refs/tags/v0.1.0.tar.gz
 ```
+
+The installer script does not run in PowerShell or CMD.
 
 ### Install from source
 

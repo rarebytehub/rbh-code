@@ -4,7 +4,8 @@
 # Install:    curl -fsSL https://raw.githubusercontent.com/rarebytehub/rbh-code/main/install.sh | sh
 # Uninstall:  curl -fsSL https://raw.githubusercontent.com/rarebytehub/rbh-code/main/install.sh | sh -s -- --uninstall
 #
-# Settings: RBHCODE_VERSION (default 0.1.0), RBHCODE_HOME (default ~/.local/share/rbhcode), NO_COLOR
+# Settings: RBHCODE_VERSION (default 0.1.0), RBHCODE_HOME (default ~/.local/share/rbhcode),
+#           RBHCODE_NO_UV=1 (never download Python; stop if Python 3.11+ is missing), NO_COLOR
 
 set -eu
 
@@ -16,7 +17,12 @@ VENV="$APP_DIR/versions/$VERSION"
 CURRENT="$APP_DIR/current"
 BIN_DIR="$HOME/.local/bin"
 WEBSITE="https://rarebytehub.com"
+DOCS="https://docs.rarebytehub.com/rbh-code"
 PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
+
+PY_FALLBACK="3.13"
+UV_URL="https://astral.sh/uv/install.sh"
+PY_HELP="Python 3.11 or newer is required. Install it from https://www.python.org/downloads/ (on Debian or Ubuntu: sudo apt install python3 python3-venv) and run this again."
 
 setup_style() {
   PRIMARY=""; ACCENT=""; SUCCESS=""; ERROR=""
@@ -111,12 +117,14 @@ sha256_of() {
   fi
 }
 
-fetch_wheel() {
+init_work() {
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/rbhcode.XXXXXX")" ||
     die "Could not create a temporary folder."
   trap 'rm -rf "$WORK"' EXIT
   trap 'exit 1' HUP INT TERM
+}
 
+fetch_wheel() {
   download "$BASE_URL/SHA256SUMS" "$WORK/SHA256SUMS" ||
     die "Could not download the checksum file. Check your internet connection. If it still fails, version $VERSION may not exist."
   download "$BASE_URL/$WHEEL" "$WORK/$WHEEL" ||
@@ -138,6 +146,56 @@ find_python() {
     fi
   done
   return 1
+}
+
+older_python() {
+  for py in python3 python; do
+    if command -v "$py" >/dev/null 2>&1; then
+      "$py" --version 2>&1
+      return 0
+    fi
+  done
+  return 1
+}
+
+make_system_env() {
+  rm -rf "$VENV"
+  "$PYTHON" -m venv "$VENV" >"$WORK/venv.log" 2>&1 && [ -x "$VENV/bin/python" ]
+}
+
+make_private_env() {
+  UV_DIR="$APP_DIR/uv"
+  rm -rf "$UV_DIR"
+  mkdir -p "$UV_DIR"
+
+  download "$UV_URL" "$WORK/uv-install.sh" >"$WORK/uv.log" 2>&1 || return 1
+  env UV_UNMANAGED_INSTALL="$UV_DIR" UV_NO_MODIFY_PATH=1 \
+    sh "$WORK/uv-install.sh" >"$WORK/uv.log" 2>&1 </dev/null || return 1
+
+  UV=""
+  for candidate in "$UV_DIR/uv" "$UV_DIR/bin/uv"; do
+    if [ -x "$candidate" ]; then
+      UV="$candidate"
+      break
+    fi
+  done
+  [ -n "$UV" ] || return 1
+
+  rm -rf "$VENV"
+  env UV_PYTHON_INSTALL_DIR="$APP_DIR/python" UV_CACHE_DIR="$WORK/uv-cache" \
+      UV_PYTHON_PREFERENCE=only-managed UV_PYTHON_DOWNLOADS=automatic \
+    "$UV" venv --no-config --seed --python "$PY_FALLBACK" "$VENV" >"$WORK/uv.log" 2>&1 </dev/null || return 1
+
+  rm -rf "$UV_DIR"
+  [ -x "$VENV/bin/python" ]
+}
+
+show_log() {
+  if [ -s "$1" ]; then
+    tail -n 20 "$1" | awk '!seen[$0]++' | tail -n 5 | while IFS= read -r line; do
+      info "$line"
+    done
+  fi
 }
 
 add_to_path() {
@@ -184,11 +242,24 @@ install() {
   safe_app_dir
   valid_version || die "RBHCODE_VERSION must look like 1.2.3 (got '$VERSION')."
   banner "installer $G_SEP v$VERSION"
+  init_work
 
   step "Looking for Python 3.11 or newer"
-  PYTHON="$(find_python)" ||
-    die "Python 3.11 or newer is required. Install it from https://www.python.org/downloads/ and run this again."
-  good "Found $("$PYTHON" --version 2>&1)"
+  if PYTHON="$(find_python)"; then
+    good "Found $("$PYTHON" --version 2>&1)"
+  else
+    PYTHON=""
+    if [ "${RBHCODE_NO_UV:-0}" = "1" ]; then
+      die "$PY_HELP"
+    fi
+    if older="$(older_python)"; then
+      info "Found $older, but RBH Code needs 3.11 or newer."
+    else
+      info "Python was not found on this computer."
+    fi
+    info "No problem: a private copy of Python $PY_FALLBACK will be set up for RBH Code."
+    info "It stays inside $APP_DIR, needs no sudo and does not change your system."
+  fi
 
   step "Downloading RBH Code $VERSION"
   fetch_wheel
@@ -197,9 +268,26 @@ install() {
   step "Creating a private environment"
   info "$VENV"
   mkdir -p "$APP_DIR/versions"
-  "$PYTHON" -m venv --clear "$VENV" ||
-    die "Could not create the environment. On Debian or Ubuntu, run: sudo apt install python3-venv"
-  good "Environment is ready"
+  if [ -n "$PYTHON" ] && make_system_env; then
+    good "Environment is ready"
+  else
+    if [ -n "$PYTHON" ]; then
+      info "Python could not create an environment here."
+      info "On Debian or Ubuntu this usually means python3-venv is missing."
+      if [ "${RBHCODE_NO_UV:-0}" = "1" ]; then
+        die "Could not create the environment. Run: sudo apt install python3-venv"
+      fi
+      info "Setting up a private Python $PY_FALLBACK instead..."
+    fi
+    info "Downloading Python $PY_FALLBACK. This can take a minute..."
+    if make_private_env; then
+      good "Private Python $PY_FALLBACK is ready"
+    else
+      show_log "$WORK/uv.log"
+      rm -rf "$APP_DIR/uv" "$VENV"
+      die "Could not set up Python automatically (this needs internet access to astral.sh and github.com). $PY_HELP"
+    fi
+  fi
 
   step "Installing RBH Code $VERSION"
   info "This can take a minute..."
@@ -243,6 +331,7 @@ install() {
   fi
   printf '\n'
   info "Need help? Run: rbhcode --help"
+  info "Documentation: $DOCS"
   if grep -qi microsoft /proc/version 2>/dev/null; then
     info "WSL tip: keep your projects inside WSL (like ~/projects), not in /mnt/c. It is much faster."
   fi
