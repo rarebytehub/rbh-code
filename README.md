@@ -4,6 +4,8 @@ An AI coding agent for your terminal and browser, by [Rare Byte Hub](https://rar
 
 It reads your project, edits files, runs commands and tests, and searches the web. You stay in control with permission modes.
 
+**Documentation:** [docs.rarebytehub.com/rbh-code](https://docs.rarebytehub.com/rbh-code)
+
 ![RBH Code in the terminal](docs/terminal.png)
 
 ## Highlights
